@@ -1,0 +1,165 @@
+PLANO DA RELEASE 3 - TEMPO REAL E QUALIDADE
+
+Projeto: FilaSUS – Fila virtual para Unidades Básicas de Saúde.
+Disciplina: Gerência de Projetos
+Responsável: Mirelle Casimiro Silvino (Product Owner + DevOps da R3).
+Atualizado em: 01/12/2026, na Sprint Planning da Sprint 4 (SCRUM-179).
+
+----------------------------------------------------------------
+VISÃO DA RELEASE
+----------------------------------------------------------------
+Release:          R3 - Tempo real e Qualidade
+Período:          01/12 a 22/12/2026 (Sprints 4 e 5)
+Versão no Jira:   R3 - Tempo real e Qualidade
+Tag no GitHub:    v0.3.0
+Escopo:           29 pontos em 6 histórias (planejado)
+
+Meta da release:
+O paciente acompanha a fila em tempo real e vê a estimativa de espera;
+o profissional registra uma observação curta do atendimento; a recepção
+remove os faltosos; e o gestor remove funcionários e consulta a
+auditoria de acessos.
+
+----------------------------------------------------------------
+PAPÉIS DA RELEASE VIGENTE
+----------------------------------------------------------------
+Papel                Integrante
+-------------------  ----------------------------------
+PO + DevOps          Mirelle Casimiro Silvino
+Scrum Master         Adrielly Carla Ferreira de Melo
+QA                   Maria Eduarda da Nóbrega
+Dev Team             Adrielly, Maria Eduarda e Mirelle
+
+Recebe os papéis da R2 (PO + DevOps Maria Eduarda, SM Mirelle e QA
+Adrielly). A passagem foi feita na Retrospectiva de 26/11 e vale a
+partir da Planning da Sprint 4 (01/12).
+As responsabilidades de cada papel estão no README do repositório.
+
+----------------------------------------------------------------
+SPRINT 4 - 01/12 a 10/12/2026
+----------------------------------------------------------------
+Sprint Goal: O paciente acompanha a posição e a estimativa de espera
+em tempo real, e o profissional registra uma observação ao finalizar
+o atendimento.
+
+Capacidade: média de 18,3 pontos nas Sprints 1 a 3 (21, 15 e 19); com
+folga de 20% pelo RSK07, cerca de 15 pontos.
+
+#  Chave     História                            Pts  Dev            Revisa o PR
+-  --------  ----------------------------------  ---  -------------  -------------
+1  SCRUM-51  US17 - Fila em tempo real            8   Adrielly       Maria Eduarda
+2  SCRUM-50  US16 - Estimativa de espera          8   Maria Eduarda  Mirelle
+3  SCRUM-49  US15 - Registrar observação curta    2   Mirelle        Maria Eduarda
+                                          Total: 18
+
+Os PRs das histórias são revisados pela QA (Maria Eduarda). A US16 é da
+própria QA, que não revisa o próprio código; por isso o PR dela é
+revisado pela PO (Mirelle).
+
+Decisão sobre os 18 pontos: o total fica acima da capacidade de 15. A
+PO manteve as três histórias porque elas formam juntas o Sprint Goal;
+sem uma delas a meta fica incompleta. Na Sprint 3 o time entregou 19
+pontos com 19 planejados, mas com o trabalho concentrado nos dois
+últimos dias. Se a capacidade apertar, sai primeiro o SCRUM-176
+(severidade baixa) e depois a US15 (SCRUM-49), que passa para a
+Sprint 5. A PO + DevOps fica com uma única história (US15), conforme a
+ação da retrospectiva da Sprint 3.
+
+Bugs da R2 (ordem da repriorização de 26/11):
+#  Chave      Bug                                      Sev.   Dev            Revisa o PR
+-  ---------  ---------------------------------------  -----  -------------  -------------
+1  SCRUM-177  "Fila do dia" da recepção sempre vazia   Média  Maria Eduarda  Mirelle
+2  SCRUM-178  Senha presa em CHAMADA/EM_ATENDIMENTO    Média  Mirelle        Adrielly
+3  SCRUM-176  /actuator/health responde 401 sem login  Baixa  Mirelle        Adrielly
+
+O SCRUM-178 é feito junto com a US17, que publica as mudanças de status
+da senha pelo SSE. Bugs não recebem story points.
+
+Drivers Arquiteturais 1, sem pontos, ligados à US17 (se a US17 sair da
+sprint, os dois saem junto):
+- SCRUM-60 DA-DES-I1-01 Posição da fila em tempo real (Adrielly, PR
+  revisado pela Mirelle): 200 pacientes conectados por SSE; nova posição
+  em até 5 s para 95% (p95). Script Java (Spring WebClient) e k6.
+- SCRUM-61 DA-DIS-I1-01 Queda do canal em tempo real (Adrielly, PR
+  revisado pela Maria Eduarda): posição no máximo 15 s desatualizada e
+  reconexão do SSE em até 30 s. Chrome DevTools e Vitest.
+A QA (Maria Eduarda) acompanha a verificação dos dois.
+
+Tarefas da sprint:
+- SCRUM-179 (T16): este plano da R3 e o Sprint Goal da Sprint 4 (Mirelle).
+- SCRUM-180 (T17): repriorização do backlog após a Review (Mirelle).
+- SCRUM-181 (T18): cobertura de testes e análise estática no CI (Mirelle).
+- SCRUM-185 (T19): refatoração do front-end (Mirelle).
+- SCRUM-182 (S05): cerimônias, atas e métricas da Sprint 4 (Adrielly).
+- SCRUM-183 (Q08): plano de testes e casos de teste da Sprint 4 (Maria
+  Eduarda).
+- SCRUM-184 (Q09): regressão ampliada (R1 a R3) e análise de tendência de
+  bugs (Maria Eduarda).
+- SCRUM-197: ação da retrospectiva da Sprint 3 (Adrielly).
+
+----------------------------------------------------------------
+SPRINT 5 - 15/12 a 22/12/2026 (planejada)
+----------------------------------------------------------------
+Sprint encurtada pelo recesso.
+
+#  Chave     História                                Pts  Dev            Revisa o PR
+-  --------  --------------------------------------  ---  -------------  -------------
+1  SCRUM-52  US12 - Remover faltosos                  3   ____           ____
+2  SCRUM-53  US20 - Auditoria de acessos              5   ____           ____
+3  SCRUM-18  US25 - Gestor remove funcionário         3   ____           ____
+                                              Total: 11
+
+Os responsáveis e a meta da Sprint 5 são definidos na Planning de 15/12,
+com a velocidade real da Sprint 4. Se a US15 sair da Sprint 4, ela entra
+aqui. A Sprint 5 é criada no Jira no dia da Planning dela.
+
+----------------------------------------------------------------
+AÇÕES DA RETROSPECTIVA DA SPRINT 3
+----------------------------------------------------------------
+- PR aberto recebe a revisão em até 24 horas, com a revisora marcada no
+  card (Adrielly, SCRUM-197).
+- Quem acumula PO e DevOps pega no máximo uma história na sprint
+  (Mirelle): cumprida na Planning de 01/12, com a US15.
+- PR da primeira subtarefa de cada US aberto até 03/12 e integrado até a
+  daily de 07/12, conferido nas dailies (Adrielly).
+
+----------------------------------------------------------------
+CALENDÁRIO
+----------------------------------------------------------------
+Data         Evento
+-----------  -----------------------------------------------------
+01/12        Sprint Planning da Sprint 4 e plano da R3
+03/12        Prazo para abrir o PR da primeira subtarefa de cada US
+03, 07 e     Dailies da Sprint 4 e desenvolvimento; verificação dos
+09/12        drivers SCRUM-60 e SCRUM-61
+10/12        Review e Retrospectiva da Sprint 4; repriorização do
+             backlog
+15/12        Sprint Planning da Sprint 5
+17/12        Daily e desenvolvimento da Sprint 5
+22/12        Review, Retrospectiva, release notes v0.3.0 e passagem
+             do papel
+
+Dailies: segundas e quartas, às 20h (conduzidas pela SM).
+
+----------------------------------------------------------------
+DEFINITION OF DONE
+----------------------------------------------------------------
+A mesma da R2, na planilha (docs/po/definition-of-done.txt).
+Em cada história, a QA registra a conferência da DoD em comentário na
+própria issue antes de a história ir para Concluído e antes do aceite
+da PO. A história só vai para Concluído depois do último merge.
+
+----------------------------------------------------------------
+ENTREGAS DE DEVOPS DA R3
+----------------------------------------------------------------
+- Cobertura de testes e análise estática no CI (SCRUM-181).
+- Refatoração do front-end (SCRUM-185).
+- Homologação continua local (docs/devops/homologacao.txt); o aceite das
+  histórias é feito nela.
+
+----------------------------------------------------------------
+HISTÓRICO
+----------------------------------------------------------------
+01/12/2026 - Plano criado na Planning da Sprint 4 (Mirelle): meta da
+release, papéis, Sprint Goal da Sprint 4, decisão sobre os 18 pontos e
+ordem dos bugs registrados.
