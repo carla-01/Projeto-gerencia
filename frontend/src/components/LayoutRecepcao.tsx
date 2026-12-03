@@ -1,19 +1,8 @@
 import type { ReactNode } from 'react'
-import { NavLink, useNavigate } from 'react-router-dom'
-import { fazerLogout } from '../services/auth'
-import './LayoutRecepcao.css'
+import LayoutComMenu from './LayoutComMenu'
 
 type Props = {
   children: ReactNode
-}
-
-/** Cruz da saúde usada como logo do FilaSUS. */
-function IconeCruz() {
-  return (
-    <svg className="recepcao-logo-icone" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z" fill="currentColor" />
-    </svg>
-  )
 }
 
 /** Ícone de lista, para a fila do dia. */
@@ -44,57 +33,17 @@ function IconeCadastrar() {
  * barra lateral azul com o menu no computador; no celular, barra no topo.
  */
 export default function LayoutRecepcao({ children }: Props) {
-  const navigate = useNavigate()
-
-  function sair() {
-    fazerLogout()
-    navigate('/login', { replace: true })
-  }
-
-  // O item do menu da página aberta fica destacado.
-  function classeItem({ isActive }: { isActive: boolean }) {
-    if (isActive) {
-      return 'recepcao-menu-item recepcao-menu-item-ativo'
-    }
-    return 'recepcao-menu-item'
-  }
-
   return (
-    <div className="recepcao-pagina">
-      <aside className="recepcao-lateral">
-        <div className="recepcao-logo">
-          <span className="recepcao-logo-selo">
-            <IconeCruz />
-          </span>
-          <div>
-            <strong>FilaSUS</strong>
-            <span>Unidade Básica de Saúde</span>
-          </div>
-        </div>
-
-        <nav className="recepcao-menu" aria-label="Menu da recepção">
-          <NavLink to="/recepcao" end className={classeItem}>
-            <IconeFila />
-            <span>Fila do dia</span>
-          </NavLink>
-          <NavLink to="/recepcao/cadastrar" className={classeItem}>
-            <IconeCadastrar />
-            <span>Cadastrar paciente</span>
-          </NavLink>
-        </nav>
-
-        <div className="recepcao-usuario">
-          <span className="recepcao-avatar" aria-hidden="true">R</span>
-          <div className="recepcao-usuario-texto">
-            <strong>Recepção</strong>
-            <button type="button" className="recepcao-sair" onClick={sair}>
-              Sair
-            </button>
-          </div>
-        </div>
-      </aside>
-
-      <div className="recepcao-conteudo">{children}</div>
-    </div>
+    <LayoutComMenu
+      rotuloDoMenu="Menu da recepção"
+      inicial="R"
+      nomeDoUsuario="Recepção"
+      itens={[
+        { para: '/recepcao', texto: 'Fila do dia', icone: <IconeFila />, exato: true },
+        { para: '/recepcao/cadastrar', texto: 'Cadastrar paciente', icone: <IconeCadastrar /> },
+      ]}
+    >
+      {children}
+    </LayoutComMenu>
   )
 }
