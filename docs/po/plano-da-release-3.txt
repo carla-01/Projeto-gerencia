@@ -3,7 +3,7 @@ PLANO DA RELEASE 3 - TEMPO REAL E QUALIDADE
 Projeto: FilaSUS – Fila virtual para Unidades Básicas de Saúde.
 Disciplina: Gerência de Projetos
 Responsável: Mirelle Casimiro Silvino (Product Owner + DevOps da R3).
-Atualizado em: 01/12/2026, na Sprint Planning da Sprint 4 (SCRUM-179).
+Atualizado em: 02/12/2026, após a revisão do PR (SCRUM-179).
 
 ----------------------------------------------------------------
 VISÃO DA RELEASE
@@ -129,13 +129,13 @@ CALENDÁRIO
 Data         Evento
 -----------  -----------------------------------------------------
 01/12        Sprint Planning da Sprint 4 e plano da R3
-03/12        Prazo para abrir o PR da primeira subtarefa de cada US
-03, 07 e     Dailies da Sprint 4 e desenvolvimento; verificação dos
+02, 07 e     Dailies da Sprint 4 e desenvolvimento; verificação dos
 09/12        drivers SCRUM-60 e SCRUM-61
+03/12        Prazo para abrir o PR da primeira subtarefa de cada US
 10/12        Review e Retrospectiva da Sprint 4; repriorização do
              backlog
 15/12        Sprint Planning da Sprint 5
-17/12        Daily e desenvolvimento da Sprint 5
+16 e 21/12   Dailies e desenvolvimento da Sprint 5
 22/12        Review, Retrospectiva, release notes v0.3.0 e passagem
              do papel
 
@@ -144,18 +144,19 @@ Dailies: segundas e quartas, às 20h (conduzidas pela SM).
 ----------------------------------------------------------------
 DEFINITION OF DONE
 ----------------------------------------------------------------
-A mesma da R2, na planilha (docs/po/definition-of-done.txt).
-Em cada história, a QA registra a conferência da DoD em comentário na
-própria issue antes de a história ir para Concluído e antes do aceite
-da PO. A história só vai para Concluído depois do último merge.
+A mesma da R2, na planilha online (link em
+docs/po/definition-of-done.txt). Em cada história, a QA registra a
+conferência da DoD em comentário no card do Jira antes de a história ir
+para Concluído e antes do aceite da PO. A história só vai para
+Concluído depois do último merge.
 
 ----------------------------------------------------------------
 ENTREGAS DE DEVOPS DA R3
 ----------------------------------------------------------------
 - Cobertura de testes e análise estática no CI (SCRUM-181).
 - Refatoração do front-end (SCRUM-185).
-- Homologação continua local (docs/devops/homologacao.txt); o aceite das
-  histórias é feito nela.
+- A homologação continua local (docs/devops/homologacao.txt), como
+  definido pela professora em 12/11; o aceite das histórias é feito nela.
 
 ----------------------------------------------------------------
 HISTÓRICO
@@ -163,3 +164,6 @@ HISTÓRICO
 01/12/2026 - Plano criado na Planning da Sprint 4 (Mirelle): meta da
 release, papéis, Sprint Goal da Sprint 4, decisão sobre os 18 pontos e
 ordem dos bugs registrados.
+02/12/2026 - Ajustes da revisão do PR (Mirelle): dias das dailies no
+calendário (segundas e quartas), DoD conferida no card do Jira e
+homologação local.
