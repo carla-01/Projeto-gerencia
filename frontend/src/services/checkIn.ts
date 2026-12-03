@@ -5,7 +5,8 @@
  * (SCRUM-154), o GET /api/recepcao/servicos e o POST /api/recepcao/senhas (SCRUM-155)
  * e o PUT /api/recepcao/senhas/{id}/prioridade (US11 - SCRUM-158) com o token da recepcionista.
  */
-import { obterToken } from './auth'
+import { lerCorpoDeErro, requisitar } from './api'
+import type { FalhaDaApi } from './api'
 import type { SenhaGerada, ServicoDisponivel } from './fila'
 
 export type PrioridadeSenha = 'NENHUMA' | 'IDOSO' | 'GESTANTE' | 'PCD' | 'URGENCIA'
@@ -54,39 +55,23 @@ export class ErroCheckIn extends Error {
   }
 }
 
+function criarErro(falha: FalhaDaApi, mensagem: string): ErroCheckIn {
+  if (falha === 'sem-conexao') {
+    return new ErroCheckIn('aviso', mensagem)
+  }
+  return new ErroCheckIn(falha, mensagem)
+}
+
 /** Faz a chamada e devolve o corpo da resposta. Em caso de erro, lança ErroCheckIn. */
-async function chamar<T>(url: string, metodo: string, mensagemPadrao: string, corpo?: object): Promise<T> {
-  const opcoes: RequestInit = {
-    method: metodo,
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: 'Bearer ' + obterToken(),
-    },
-  }
-  if (corpo !== undefined) {
-    opcoes.body = JSON.stringify(corpo)
-  }
-
-  let resposta: Response
-  try {
-    resposta = await fetch(url, opcoes)
-  } catch {
-    throw new ErroCheckIn('aviso', 'Não foi possível conectar ao servidor. Tente de novo.')
-  }
-
+async function chamar<T>(caminho: string, metodo: 'GET' | 'POST' | 'PUT', mensagemPadrao: string, corpo?: object): Promise<T> {
+  const resposta = await requisitar(caminho, { metodo: metodo, corpo: corpo, criarErro })
   if (resposta.ok) {
     return resposta.json()
   }
-  if (resposta.status === 401) {
-    throw new ErroCheckIn('sem-login', 'Sua sessão expirou. Entre de novo.')
-  }
-  if (resposta.status === 403) {
-    throw new ErroCheckIn('sem-permissao', 'Acesso não permitido')
-  }
   // 400, 404 e 409 trazem a mensagem do back-end.
   if (resposta.status === 400 || resposta.status === 404 || resposta.status === 409) {
-    const erro = await resposta.json()
-    throw new ErroCheckIn('aviso', erro.mensagem)
+    const erro = await lerCorpoDeErro(resposta)
+    throw new ErroCheckIn('aviso', erro?.mensagem ?? mensagemPadrao)
   }
   throw new ErroCheckIn('aviso', mensagemPadrao)
 }

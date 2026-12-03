@@ -3,6 +3,7 @@
  *
  * Chama o POST /auth/login do back-end e guarda o token no navegador.
  */
+import { requisitar } from './api'
 
 export type Perfil = 'PACIENTE' | 'RECEPCIONISTA' | 'PROFISSIONAL' | 'GESTOR'
 
@@ -47,16 +48,12 @@ export class ErroLogin extends Error {}
  * Se der errado, lança ErroLogin com a mensagem para mostrar ao usuário.
  */
 export async function fazerLogin(login: string, senha: string): Promise<Perfil> {
-  let resposta: Response
-  try {
-    resposta = await fetch('/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ login: login, senha: senha }),
-    })
-  } catch {
-    throw new ErroLogin('Não foi possível conectar ao servidor. Tente de novo.')
-  }
+  const resposta = await requisitar('/auth/login', {
+    metodo: 'POST',
+    corpo: { login: login, senha: senha },
+    autenticada: false,
+    criarErro: (_falha, mensagem) => new ErroLogin(mensagem),
+  })
 
   if (resposta.status === 401) {
     // O back-end manda sempre "CPF ou senha inválidos" (não revela se o CPF existe).
