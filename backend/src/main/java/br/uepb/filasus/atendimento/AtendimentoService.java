@@ -24,6 +24,8 @@ import br.uepb.filasus.usuario.UsuarioRepository;
  * passa para EM_ATENDIMENTO.
  * Finalizar: a senha precisa estar EM_ATENDIMENTO. Grava finalizado_em e a senha passa
  * para ATENDIDA, saindo da fila (Cenário 1). Finalizar sem iniciar é recusado (Cenário 2).
+ * Ao finalizar, o profissional pode deixar uma observação curta (US-15 - SCRUM-186). O limite de
+ * 500 caracteres é conferido na rota (FinalizarAtendimentoRequest).
  *
  * O profissional só mexe nas senhas dos seus setores; as outras são tratadas como inexistentes.
  */
@@ -78,9 +80,12 @@ public class AtendimentoService {
         return new AtendimentoResponse(atendimento);
     }
 
-    /** Finaliza o atendimento iniciado. profissionalId vem do token. */
+    /**
+     * Finaliza o atendimento iniciado e grava a observação curta (US-15). Observação vazia ou só
+     * com espaços é gravada como nula. profissionalId vem do token.
+     */
     @Transactional
-    public AtendimentoResponse finalizar(Long profissionalId, Long senhaId) {
+    public AtendimentoResponse finalizar(Long profissionalId, Long senhaId, String observacao) {
         Usuario profissional = buscarProfissional(profissionalId);
         Senha senha = buscarSenhaDoSetor(profissional, senhaId);
 
@@ -100,8 +105,10 @@ public class AtendimentoService {
         // Com ATENDIDA a senha sai da fila e libera o paciente para tirar outra (STATUS_ATIVOS).
         senha.setStatus(StatusSenha.ATENDIDA);
         atendimento.setFinalizadoEm(Instant.now(clock));
-        log.info("Atendimento id={} da senha id={} finalizado pelo profissional id={}",
-            atendimento.getId(), senhaId, profissionalId);
+        atendimento.setObservacao(limpar(observacao));
+        // A observação pode ter informação de saúde: o log diz só se ela foi escrita.
+        log.info("Atendimento id={} da senha id={} finalizado pelo profissional id={} (observação: {})",
+            atendimento.getId(), senhaId, profissionalId, atendimento.getObservacao() == null ? "não" : "sim");
         return new AtendimentoResponse(atendimento);
     }
 
@@ -117,6 +124,14 @@ public class AtendimentoService {
             .map(AtendimentoResponse::new)
             .orElse(null);
         return new SenhaEmAndamentoResponse(new SenhaChamadaResponse(senha), atendimento);
+    }
+
+    /** Tira os espaços das pontas; texto vazio vira nulo. */
+    private static String limpar(String observacao) {
+        if (observacao == null || observacao.isBlank()) {
+            return null;
+        }
+        return observacao.strip();
     }
 
     private Usuario buscarProfissional(Long profissionalId) {
