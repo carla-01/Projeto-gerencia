@@ -29,12 +29,15 @@ Rode na ordem, da raiz do repositório (ou abra cada um no Query Tool do pgAdmin
     psql -U postgres -f docs/devops/banco/01-criar-usuario-e-banco.sql
     psql -U filasus -d filasus -f docs/devops/banco/02-criar-tabelas.sql
     psql -U filasus -d filasus -f docs/devops/banco/03-dados-iniciais.sql
+    psql -U filasus -d filasus -f docs/devops/banco/04-observacao-atendimento.sql
 
 - 01: cria o usuário filasus e o banco filasus (fuso America/Fortaleza).
 - 02: cria as 10 tabelas, chaves, restrições e índices.
 - 03: cria os serviços Clínico, Enfermagem e Odontologia com configuração padrão.
+- 04: aumenta a observação do atendimento para 500 caracteres (US-15). Só
+  muda bancos criados antes da SCRUM-186; num banco novo não faz diferença.
 
-Para recriar do zero: DROP DATABASE filasus; DROP USER filasus; e rodar os três.
+Para recriar do zero: DROP DATABASE filasus; DROP USER filasus; e rodar os quatro.
 
 A estrutura oficial é a dos scripts. O Hibernate (ddl-auto=update) só
 completa o que faltar quando a API sobe.
