@@ -2,10 +2,10 @@
 
 Projeto: FilaSUS – Fila virtual para Unidades Básicas de Saúde.
 Disciplina: Gerência de Projetos
-Release vigente: R2 – Fila e Atendimento (03/11 a 26/11/2026).
-Responsável: Maria Eduarda da Nóbrega (Product Owner da R2).
+Release vigente: R3 – Tempo real e Qualidade (01/12 a 22/12/2026).
+Responsável: Mirelle Casimiro Silvino (Product Owner da R3).
 Versão inicial: 19/10/2026, por Adrielly Carla Ferreira de Melo (PO da R1).
-Última atualização: 26/11/2026, repriorização após a Review da Sprint 3.
+Última atualização: 01/12/2026, confirmação da ordem na Planning da Sprint 4.
 
 #  Critério                 Justificativa
 -  -----------------------  ------------------------------------------------------------
@@ -111,6 +111,29 @@ Responsável: Maria Eduarda da Nóbrega (PO da R2)
   backlog.
 - Sprint 4 (Planning em 01/12): a PO + DevOps passa a ser a Mirelle, que
   confirma esta ordem e a dos itens da R3 já priorizados.
+
+01/12/2026 - Confirmação da ordem na Planning da Sprint 4 (SCRUM-179)
+Responsável: Mirelle Casimiro Silvino (PO da R3)
+
+- A PO da R3 confirmou a ordem proposta em 26/11. Pontos das histórias
+  sem mudança.
+- Sprint 4 (01/12 a 10/12), 18 pontos, nesta ordem: US17 (SCRUM-51, 8),
+  US16 (SCRUM-50, 8) e US15 (SCRUM-49, 2). Sprint Goal: o paciente
+  acompanha a posição e a estimativa de espera em tempo real, e o
+  profissional registra uma observação ao finalizar o atendimento.
+- Capacidade: média de 18,3 com folga de 20% (RSK07), cerca de 15
+  pontos. A PO manteve os 18 pontos porque as três histórias formam
+  juntas o Sprint Goal. Se a capacidade apertar, sai primeiro o
+  SCRUM-176 e depois a US15, que passa para a Sprint 5.
+- Bugs da R2 na Sprint 4, na ordem de 26/11: SCRUM-177, SCRUM-178 e
+  SCRUM-176. O SCRUM-178 anda junto com a US17, que publica as mudanças
+  de status da senha pelo SSE.
+- Drivers SCRUM-60 e SCRUM-61 entram na Sprint 4 ligados à US17; se a
+  US17 sair da sprint, os dois saem junto.
+- Sprint 5 (15/12 a 22/12, encurtada pelo recesso), 11 pontos: US12
+  (SCRUM-52, 3), US20 (SCRUM-53, 5) e US25 (SCRUM-18, 3). A US20 segue
+  antes do fim da R3 pela obrigação legal (LGPD, RSK02).
+- R3: 6 histórias, 29 pontos. Plano em docs/po/plano-da-release-3.txt.
 
 ----------------------------------------------------------------
 #   Chave     História                                 Pts  Release  Sprint  Justificativa
