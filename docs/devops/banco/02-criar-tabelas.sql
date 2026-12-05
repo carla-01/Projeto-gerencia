@@ -180,7 +180,7 @@ CREATE TABLE atendimento (
     profissional_id BIGINT       NOT NULL,
     iniciado_em     TIMESTAMPTZ  NOT NULL DEFAULT now(),
     finalizado_em   TIMESTAMPTZ,
-    observacao      VARCHAR(255),
+    observacao      VARCHAR(500),            -- US-15: só o profissional vê (SCRUM-186)
 
     CONSTRAINT fk_atendimento_senha        FOREIGN KEY (senha_id)        REFERENCES senha (id),
     CONSTRAINT fk_atendimento_profissional FOREIGN KEY (profissional_id) REFERENCES usuario (id),

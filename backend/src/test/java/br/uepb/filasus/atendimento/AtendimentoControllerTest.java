@@ -24,6 +24,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -43,8 +44,8 @@ import br.uepb.filasus.usuario.Usuario;
 import br.uepb.filasus.usuario.UsuarioRepository;
 
 /**
- * Iniciar e finalizar o atendimento (US-14 - SCRUM-167) e consultar a senha em andamento
- * (SCRUM-168). Dados fictícios.
+ * Iniciar e finalizar o atendimento (US-14 - SCRUM-167), consultar a senha em andamento
+ * (SCRUM-168) e a observação curta ao finalizar (US-15 - SCRUM-186). Dados fictícios.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -93,6 +94,8 @@ class AtendimentoControllerTest {
     private Usuario profissional;
     private Usuario colega;
     private Usuario recepcionista;
+    private Usuario gestor;
+    private Usuario usuarioPaciente;
     private Servico clinico;
     private Servico odontologia;
 
@@ -117,6 +120,12 @@ class AtendimentoControllerTest {
         recepcionista = usuarioRepository.save(new Usuario("Recepcionista Fictícia",
             "recepcao.atendimento@exemplo.test", protecaoCpf.hash("cpf-recepcao-atendimento"),
             protecaoCpf.cifrar("39053344705"), "hash", Perfil.RECEPCIONISTA));
+
+        gestor = usuarioRepository.save(new Usuario("Gestora Fictícia", "gestor.atendimento@exemplo.test",
+            protecaoCpf.hash("cpf-gestor-atendimento"), protecaoCpf.cifrar("16899535009"), "hash", Perfil.GESTOR));
+
+        usuarioPaciente = usuarioRepository.save(new Usuario("Paciente Fictício", "paciente.atendimento@exemplo.test",
+            protecaoCpf.hash("cpf-paciente-atendimento"), protecaoCpf.cifrar("71428793860"), "hash", Perfil.PACIENTE));
     }
 
     /** Apaga só o que o teste criou. O atendimento sai antes da senha e os usuários antes dos serviços. */
@@ -127,6 +136,8 @@ class AtendimentoControllerTest {
         usuarioRepository.delete(profissional);
         usuarioRepository.delete(colega);
         usuarioRepository.delete(recepcionista);
+        usuarioRepository.delete(gestor);
+        usuarioRepository.delete(usuarioPaciente);
         for (Paciente paciente : pacientes) {
             pacienteRepository.delete(paciente);
         }
@@ -190,7 +201,9 @@ class AtendimentoControllerTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.status").value("ATENDIDA"))
             .andExpect(jsonPath("$.iniciadoEm").value("2026-11-25T12:00:00Z"))
-            .andExpect(jsonPath("$.finalizadoEm").value("2026-11-25T12:00:00Z"));
+            .andExpect(jsonPath("$.finalizadoEm").value("2026-11-25T12:00:00Z"))
+            // Sem corpo, como na US-14: finaliza sem observação.
+            .andExpect(jsonPath("$.observacao").isEmpty());
 
         assertEquals(StatusSenha.ATENDIDA, noBanco(senha).getStatus());
         Atendimento atendimento = atendimentoRepository.findBySenha_Id(senha.getId()).get();
@@ -318,5 +331,116 @@ class AtendimentoControllerTest {
         iniciar(recepcionista, senha).andExpect(status().isForbidden());
 
         assertEquals(StatusSenha.CHAMADA, noBanco(senha).getStatus());
+    }
+
+    // ------------------------------------------------------------------
+    // US-15 - Observação curta ao finalizar (SCRUM-186)
+    // ------------------------------------------------------------------
+
+    private ResultActions finalizarCom(Usuario quem, Senha senha, String corpo) throws Exception {
+        return mockMvc.perform(post("/api/profissional/atendimentos/" + senha.getId() + "/fim")
+            .header("Authorization", "Bearer " + jwtService.gerarToken(quem))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(corpo));
+    }
+
+    private static String observacao(String texto) {
+        return "{\"observacao\": \"" + texto + "\"}";
+    }
+
+    private Senha emAtendimento(int numero) throws Exception {
+        Senha senha = chamada(numero);
+        iniciar(profissional, senha).andExpect(status().isOk());
+        return senha;
+    }
+
+    @Test
+    void finalizaComObservacaoEGravaNoAtendimento() throws Exception {
+        Senha senha = emAtendimento(1);
+
+        finalizarCom(profissional, senha, observacao("  Retorno em 30 dias  "))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("ATENDIDA"))
+            .andExpect(jsonPath("$.observacao").value("Retorno em 30 dias"));
+
+        assertEquals("Retorno em 30 dias", atendimentoRepository.findBySenha_Id(senha.getId()).get().getObservacao());
+        assertEquals(StatusSenha.ATENDIDA, noBanco(senha).getStatus());
+    }
+
+    @Test
+    void observacaoEOpcional() throws Exception {
+        Senha semCampo = emAtendimento(1);
+        finalizarCom(profissional, semCampo, "{}")
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.observacao").isEmpty());
+
+        // Só espaços conta como "sem observação".
+        Senha emBranco = emAtendimento(2);
+        finalizarCom(profissional, emBranco, observacao("   "))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.observacao").isEmpty());
+        assertNull(atendimentoRepository.findBySenha_Id(emBranco.getId()).get().getObservacao());
+    }
+
+    @Test
+    void aceitaObservacaoComExatamente500Caracteres() throws Exception {
+        Senha senha = emAtendimento(1);
+        String limite = "a".repeat(500);
+
+        finalizarCom(profissional, senha, observacao(limite))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.observacao").value(limite));
+
+        assertEquals(limite, atendimentoRepository.findBySenha_Id(senha.getId()).get().getObservacao());
+    }
+
+    @Test
+    void observacaoComMaisDe500CaracteresResponde400ENaoFinaliza() throws Exception {
+        Senha senha = emAtendimento(1);
+
+        finalizarCom(profissional, senha, observacao("a".repeat(501)))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.campo").value("observacao"))
+            .andExpect(jsonPath("$.mensagem").value("A observação deve ter no máximo 500 caracteres"));
+
+        // Nada foi gravado: o profissional corrige o texto e finaliza de novo.
+        assertEquals(StatusSenha.EM_ATENDIMENTO, noBanco(senha).getStatus());
+        Atendimento atendimento = atendimentoRepository.findBySenha_Id(senha.getId()).get();
+        assertNull(atendimento.getFinalizadoEm());
+        assertNull(atendimento.getObservacao());
+    }
+
+    @Test
+    void corpoQueNaoEJsonResponde400() throws Exception {
+        Senha senha = emAtendimento(1);
+
+        finalizarCom(profissional, senha, "Retorno em 30 dias")
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.mensagem").value("Envie a observação no formato { \"observacao\": \"...\" }"));
+
+        assertEquals(StatusSenha.EM_ATENDIMENTO, noBanco(senha).getStatus());
+    }
+
+    @Test
+    void consultaMostraAObservacaoAoProfissional() throws Exception {
+        Senha senha = emAtendimento(1);
+        finalizarCom(profissional, senha, observacao("Retorno em 30 dias")).andExpect(status().isOk());
+
+        consultar(profissional, senha)
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.atendimento.observacao").value("Retorno em 30 dias"));
+    }
+
+    @Test
+    void outrosPerfisNaoFinalizamNemVeemAObservacao() throws Exception {
+        Senha senha = emAtendimento(1);
+
+        for (Usuario outroPerfil : List.of(recepcionista, gestor, usuarioPaciente)) {
+            finalizarCom(outroPerfil, senha, observacao("Retorno em 30 dias")).andExpect(status().isForbidden());
+            consultar(outroPerfil, senha).andExpect(status().isForbidden());
+        }
+
+        assertEquals(StatusSenha.EM_ATENDIMENTO, noBanco(senha).getStatus());
+        assertNull(atendimentoRepository.findBySenha_Id(senha.getId()).get().getObservacao());
     }
 }
