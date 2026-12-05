@@ -5,7 +5,8 @@
  * (SCRUM-136), o GET /api/paciente/senhas (SCRUM-139) e o
  * POST /api/paciente/senhas/{id}/cancelar (SCRUM-43) com o token do paciente.
  */
-import { obterToken } from './auth'
+import { lerCorpoDeErro, requisitar } from './api'
+import type { FalhaDaApi, OpcoesRequisicao } from './api'
 
 /** Serviço da tela de escolha. aberta = dentro do horário e com senhas disponíveis hoje. */
 export type ServicoDisponivel = {
@@ -42,42 +43,30 @@ export class ErroFila extends Error {
   }
 }
 
-function cabecalhos(): Record<string, string> {
-  return {
-    'Content-Type': 'application/json',
-    Authorization: 'Bearer ' + obterToken(),
+function criarErro(falha: FalhaDaApi, mensagem: string): ErroFila {
+  if (falha === 'sem-conexao') {
+    return new ErroFila('servidor', mensagem)
   }
+  return new ErroFila(falha, mensagem)
 }
 
-/** Trata as respostas de erro que as chamadas têm em comum. */
-async function erroDaResposta(resposta: Response, mensagemPadrao: string): Promise<ErroFila> {
-  if (resposta.status === 401) {
-    return new ErroFila('sem-login', 'Sua sessão expirou. Entre de novo.')
+/** Chama a rota e devolve a resposta de sucesso; nos outros casos lança ErroFila. */
+async function chamar(caminho: string, mensagemPadrao: string, opcoes: OpcoesRequisicao = {}): Promise<Response> {
+  const resposta = await requisitar(caminho, { ...opcoes, criarErro })
+  if (resposta.ok) {
+    return resposta
   }
-  if (resposta.status === 403) {
-    return new ErroFila('sem-permissao', 'Acesso não permitido')
-  }
-  // 404 (serviço não encontrado) e 409 (fila fechada ou senha ativa) trazem a mensagem do back-end.
+  // 404 (serviço não encontrado), 409 (fila fechada ou senha ativa) e 400 trazem a mensagem do back-end.
   if (resposta.status === 404 || resposta.status === 409 || resposta.status === 400) {
-    const corpo = await resposta.json()
-    return new ErroFila('nao-pode-entrar', corpo.mensagem)
+    const corpo = await lerCorpoDeErro(resposta)
+    throw new ErroFila('nao-pode-entrar', corpo?.mensagem ?? mensagemPadrao)
   }
-  return new ErroFila('servidor', mensagemPadrao)
+  throw new ErroFila('servidor', mensagemPadrao)
 }
 
 /** GET que devolve uma lista. */
-async function buscarLista<T>(url: string, mensagemPadrao: string): Promise<T[]> {
-  let resposta: Response
-  try {
-    resposta = await fetch(url, { headers: cabecalhos() })
-  } catch {
-    throw new ErroFila('servidor', 'Não foi possível conectar ao servidor. Tente de novo.')
-  }
-
-  if (!resposta.ok) {
-    throw await erroDaResposta(resposta, mensagemPadrao)
-  }
-
+async function buscarLista<T>(caminho: string, mensagemPadrao: string): Promise<T[]> {
+  const resposta = await chamar(caminho, mensagemPadrao)
   const lista = await resposta.json()
   if (!Array.isArray(lista)) {
     throw new ErroFila('servidor', mensagemPadrao)
@@ -95,39 +84,32 @@ export function listarMinhasSenhas(): Promise<PosicaoNaFila[]> {
 }
 
 export async function entrarNaFila(servicoId: number): Promise<SenhaGerada> {
-  const mensagemPadrao = 'Não foi possível entrar na fila agora. Tente de novo.'
-  let resposta: Response
-  try {
-    resposta = await fetch('/api/paciente/senhas', {
-      method: 'POST',
-      headers: cabecalhos(),
-      body: JSON.stringify({ servicoId: servicoId }),
-    })
-  } catch {
-    throw new ErroFila('servidor', 'Não foi possível conectar ao servidor. Tente de novo.')
-  }
-
-  if (resposta.status === 201) {
-    return resposta.json()
-  }
-  throw await erroDaResposta(resposta, mensagemPadrao)
+  const resposta = await chamar('/api/paciente/senhas', 'Não foi possível entrar na fila agora. Tente de novo.', {
+    metodo: 'POST',
+    corpo: { servicoId: servicoId },
+  })
+  return resposta.json()
 }
 
 /** Cancela a senha do paciente (US08). O back-end recusa se o atendimento já começou. */
 export async function cancelarSenha(senhaId: number): Promise<SenhaGerada> {
-  const mensagemPadrao = 'Não foi possível cancelar a senha agora. Tente de novo.'
-  let resposta: Response
-  try {
-    resposta = await fetch('/api/paciente/senhas/' + senhaId + '/cancelar', {
-      method: 'POST',
-      headers: cabecalhos(),
-    })
-  } catch {
-    throw new ErroFila('servidor', 'Não foi possível conectar ao servidor. Tente de novo.')
-  }
+  const resposta = await chamar('/api/paciente/senhas/' + senhaId + '/cancelar',
+    'Não foi possível cancelar a senha agora. Tente de novo.', { metodo: 'POST' })
+  return resposta.json()
+}
 
-  if (resposta.status === 200) {
-    return resposta.json()
+/** Só dá para cancelar enquanto a senha está na fila. Depois de chamada, não (CT-US08-02). */
+export function podeCancelar(status: string): boolean {
+  if (status === 'AGUARDANDO' || status === 'PRESENTE') {
+    return true
   }
-  throw await erroDaResposta(resposta, mensagemPadrao)
+  return false
+}
+
+/** true quando o profissional já chamou: a senha não espera mais na fila (US13). */
+export function foiChamado(status: string): boolean {
+  if (status === 'CHAMADA' || status === 'EM_ATENDIMENTO') {
+    return true
+  }
+  return false
 }

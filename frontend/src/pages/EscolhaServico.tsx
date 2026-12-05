@@ -1,166 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import CartaoChamado from '../components/fila/CartaoChamado'
+import CartaoSenha from '../components/fila/CartaoSenha'
+import { IconeAlerta, IconeCheck } from '../components/Icones'
+import { usePosicaoNaFila } from '../hooks/usePosicaoNaFila'
 import { fazerLogout } from '../services/auth'
-import { ErroFila, cancelarSenha, entrarNaFila, listarMinhasSenhas, listarServicos } from '../services/fila'
+import { ErroFila, cancelarSenha, entrarNaFila, foiChamado, listarServicos } from '../services/fila'
 import type { PosicaoNaFila, ServicoDisponivel } from '../services/fila'
 import './EscolhaServico.css'
-
-/** De quanto em quanto tempo a tela confere se o paciente foi chamado (US13). */
-const INTERVALO_DE_ATUALIZACAO = 10000
-
-/** "2026-11-10" vira "10/11/2026" (a data já vem no dia local da UBS). */
-function formatarData(data: string): string {
-  const [ano, mes, dia] = data.split('-')
-  return dia + '/' + mes + '/' + ano
-}
-
-/** Quantas pessoas faltam, do jeito que o paciente lê. */
-function textoPessoasAFrente(pessoas: number): string {
-  if (pessoas === 0) {
-    return 'Você é o próximo da fila'
-  }
-  if (pessoas === 1) {
-    return '1 pessoa na sua frente'
-  }
-  return pessoas + ' pessoas na sua frente'
-}
-
-function IconeAlerta() {
-  return (
-    <svg className="fila-icone-alerta" viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.8" />
-      <path d="M12 7.5v5.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-      <circle cx="12" cy="16.5" r="1.2" fill="currentColor" />
-    </svg>
-  )
-}
-
-function IconeCheck() {
-  return (
-    <svg className="fila-icone-alerta" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
-
-/** Só dá para cancelar enquanto a senha está na fila. Depois de chamada, não (CT-US08-02). */
-function podeCancelar(status: string): boolean {
-  if (status === 'AGUARDANDO' || status === 'PRESENTE') {
-    return true
-  }
-  return false
-}
-
-/** true quando o profissional já chamou: a senha não espera mais na fila (US13). */
-function foiChamado(status: string): boolean {
-  if (status === 'CHAMADA' || status === 'EM_ATENDIMENTO') {
-    return true
-  }
-  return false
-}
-
-/** Aviso na tela do paciente chamado, com o serviço e o número (US13 - SCRUM-165). */
-function CartaoChamado({ senha }: { senha: PosicaoNaFila }) {
-  const idTitulo = 'senha-' + senha.id
-  let titulo = 'Você foi chamado'
-  let orientacao = 'Dirija-se ao atendimento agora.'
-  if (senha.status === 'EM_ATENDIMENTO') {
-    titulo = 'Em atendimento'
-    orientacao = 'O seu atendimento já começou.'
-  }
-  return (
-    <section className="fila-cartao fila-chamado" aria-labelledby={idTitulo} role="status">
-      <h2 id={idTitulo}>{titulo}</h2>
-      <p className="fila-chamado-servico">{senha.servico}</p>
-      <p className="fila-chamado-rotulo">Senha</p>
-      <p className="fila-chamado-numero">{senha.numero}</p>
-      <p className="fila-chamado-orientacao">{orientacao}</p>
-    </section>
-  )
-}
-
-type PropsCartaoSenha = {
-  senha: PosicaoNaFila
-  /** true quando o paciente clicou em "Cancelar senha" e falta confirmar. */
-  confirmando: boolean
-  cancelando: boolean
-  onPedirCancelamento: () => void
-  onConfirmarCancelamento: () => void
-  onDesistir: () => void
-}
-
-/** Senha do paciente com a posição (US07) e o botão de cancelar com confirmação (US08). */
-function CartaoSenha({
-  senha,
-  confirmando,
-  cancelando,
-  onPedirCancelamento,
-  onConfirmarCancelamento,
-  onDesistir,
-}: PropsCartaoSenha) {
-  const idTitulo = 'senha-' + senha.id
-  let orientacao = 'Faça o check-in na recepção quando chegar à UBS.'
-  if (senha.status === 'PRESENTE') {
-    orientacao = 'Check-in feito. Aguarde ser chamado.'
-  }
-  let textoConfirmar = 'Sim, cancelar'
-  if (cancelando) {
-    textoConfirmar = 'Cancelando...'
-  }
-  return (
-    <section className="fila-cartao fila-senha" aria-labelledby={idTitulo}>
-      <h2 id={idTitulo}>Sua senha</h2>
-      <p className="fila-senha-servico">{senha.servico}</p>
-      <div className="fila-senha-dados">
-        <div>
-          <p className="fila-senha-rotulo">Senha</p>
-          <p className="fila-senha-numero">{senha.numero}</p>
-        </div>
-        <div>
-          <p className="fila-senha-rotulo">Posição</p>
-          <p className="fila-senha-numero">{senha.posicao}º</p>
-        </div>
-      </div>
-      <p className="fila-senha-frente">{textoPessoasAFrente(senha.pessoasAFrente)}</p>
-      <p className="fila-detalhe">
-        Senha de {formatarData(senha.data)}. {orientacao}
-      </p>
-
-      {podeCancelar(senha.status) && (
-        <div className="fila-cancelar">
-          {!confirmando && (
-            <button
-              type="button"
-              className="fila-botao-cancelar"
-              aria-label={'Cancelar a senha de ' + senha.servico}
-              onClick={onPedirCancelamento}
-            >
-              Cancelar senha
-            </button>
-          )}
-          {confirmando && (
-            <>
-              <p className="fila-confirmacao">Tem certeza? Você vai sair da fila de {senha.servico}.</p>
-              <div className="fila-confirmacao-botoes">
-                <button
-                  type="button"
-                  className="fila-botao-cancelar fila-botao-confirmar-cancelamento"
-                  disabled={cancelando}
-                  onClick={onConfirmarCancelamento}
-                >
-                  {textoConfirmar}
-                </button>
-                <button type="button" className="fila-botao-secundario" disabled={cancelando} onClick={onDesistir}>
-                  Não, manter a senha
-                </button>
-              </div>
-            </>
-          )}
-        </div>
-      )}
-    </section>
-  )
-}
 
 /**
  * Área do paciente: escolha de serviço (US06 - SCRUM-137), posição na fila (US07 - SCRUM-140)
@@ -179,7 +26,6 @@ export default function EscolhaServico() {
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState('')
   const [entrandoEm, setEntrandoEm] = useState<number | null>(null)
-  const [senhas, setSenhas] = useState<PosicaoNaFila[]>([])
   const [aviso, setAviso] = useState('')
   const [atualizando, setAtualizando] = useState(false)
   const [confirmandoCancelamento, setConfirmandoCancelamento] = useState<number | null>(null)
@@ -203,18 +49,6 @@ export default function EscolhaServico() {
           setCarregando(false)
         }
       })
-    // Separado dos serviços: se a posição falhar, a lista de serviços continua aparecendo.
-    listarMinhasSenhas()
-      .then((lista) => {
-        if (ativo) {
-          setSenhas(lista)
-        }
-      })
-      .catch((e) => {
-        if (ativo) {
-          tratarErro(e)
-        }
-      })
     return () => {
       ativo = false
     }
@@ -222,26 +56,9 @@ export default function EscolhaServico() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Com senha ativa, busca a situação de tempos em tempos para o aviso aparecer sozinho.
-  const temSenha = senhas.length > 0
-  useEffect(() => {
-    if (!temSenha) {
-      return
-    }
-    const relogio = setInterval(() => {
-      listarMinhasSenhas()
-        .then(setSenhas)
-        .catch((e) => {
-          // Uma falha passageira não incomoda o paciente: a próxima busca tenta de novo.
-          if (e instanceof ErroFila && e.tipo === 'sem-login') {
-            tratarErro(e)
-          }
-        })
-    }, INTERVALO_DE_ATUALIZACAO)
-    return () => clearInterval(relogio)
-    // tratarErro só usa o navigate, que não muda.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [temSenha])
+  // A posição na fila vem separada dos serviços: se ela falhar, a lista de serviços continua
+  // aparecendo. Com senha ativa, o hook confere a situação sozinho (US13).
+  const { senhas, atualizarPosicao } = usePosicaoNaFila(tratarErro)
 
   function tratarErro(e: unknown) {
     if (!(e instanceof ErroFila)) {
@@ -268,7 +85,7 @@ export default function EscolhaServico() {
       const senha = await entrarNaFila(servico.id)
       setAviso('Você entrou na fila de ' + senha.servico + '.')
       // Busca de novo para mostrar a posição da senha nova.
-      setSenhas(await listarMinhasSenhas())
+      await atualizarPosicao()
     } catch (e) {
       tratarErro(e)
     }
@@ -288,7 +105,7 @@ export default function EscolhaServico() {
     }
     // Busca de novo nos dois casos: a senha cancelada some e, se o paciente já foi chamado, a tela se ajusta.
     try {
-      setSenhas(await listarMinhasSenhas())
+      await atualizarPosicao()
     } catch (e) {
       tratarErro(e)
     }
@@ -300,7 +117,7 @@ export default function EscolhaServico() {
     setErro('')
     setAtualizando(true)
     try {
-      setSenhas(await listarMinhasSenhas())
+      await atualizarPosicao()
     } catch (e) {
       tratarErro(e)
     }
@@ -317,14 +134,14 @@ export default function EscolhaServico() {
 
       {aviso !== '' && (
         <p className="fila-aviso" role="status">
-          <IconeCheck />
+          <IconeCheck className="fila-icone-alerta" />
           {aviso}
         </p>
       )}
 
       {erro !== '' && (
         <div className="fila-alerta" role="alert">
-          <IconeAlerta />
+          <IconeAlerta className="fila-icone-alerta" />
           {erro}
         </div>
       )}

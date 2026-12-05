@@ -1,17 +1,9 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { IconeAlerta, IconeCruz } from '../components/Icones'
 import { ErroLogin, fazerLogin, telaInicialDoPerfil } from '../services/auth'
 import './Login.css'
-
-/** Cruz da saúde usada como logo do FilaSUS. */
-function IconeCruz({ className }: { className: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z" fill="currentColor" />
-    </svg>
-  )
-}
 
 /** Ícone de pessoa, dentro do campo CPF ou e-mail. */
 function IconeUsuario() {
@@ -29,17 +21,6 @@ function IconeCadeado() {
     <svg className="login-campo-icone" viewBox="0 0 24 24" aria-hidden="true">
       <rect x="5" y="10" width="14" height="10" rx="2" fill="none" stroke="currentColor" strokeWidth="1.8" />
       <path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" strokeWidth="1.8" />
-    </svg>
-  )
-}
-
-/** Ícone de alerta, na caixa de erro. */
-function IconeAlerta() {
-  return (
-    <svg className="login-erro-icone" viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.8" />
-      <path d="M12 7.5v5.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-      <circle cx="12" cy="16.5" r="1.2" fill="currentColor" />
     </svg>
   )
 }
@@ -117,7 +98,7 @@ export default function Login() {
 
           {erro !== '' && (
             <div className="login-erro" role="alert">
-              <IconeAlerta />
+              <IconeAlerta className="login-erro-icone" />
               <div>
                 <strong>{erro}</strong>
                 <span>Confira os dados digitados e tente de novo.</span>

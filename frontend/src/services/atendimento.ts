@@ -7,8 +7,8 @@
  * Para a tela não perder o paciente ao recarregar, o navegador guarda só o id da senha
  * em andamento (nenhum dado do paciente) e a tela consulta o GET /{senhaId} ao abrir.
  */
-import { CHAVE_SENHA_EM_ANDAMENTO, obterToken } from './auth'
-import { ErroChamada } from './chamada'
+import { CHAVE_SENHA_EM_ANDAMENTO } from './auth'
+import { requisitarProfissional } from './chamada'
 import type { SenhaChamada } from './chamada'
 
 /** Atendimento depois de iniciar ou finalizar. finalizadoEm vem nulo enquanto não termina. */
@@ -29,52 +29,22 @@ export type SenhaEmAndamento = {
   atendimento: Atendimento | null
 }
 
-/** Faz a requisição; só devolve a resposta se deu certo, senão lança ErroChamada. */
-async function requisitar(url: string, metodo: 'GET' | 'POST', mensagemPadrao: string): Promise<Response> {
-  let resposta: Response
-  try {
-    resposta = await fetch(url, {
-      method: metodo,
-      headers: { Authorization: 'Bearer ' + obterToken() },
-    })
-  } catch {
-    throw new ErroChamada('aviso', 'Não foi possível conectar ao servidor. Tente de novo.')
-  }
-
-  if (resposta.ok) {
-    return resposta
-  }
-  if (resposta.status === 401) {
-    throw new ErroChamada('sem-login', 'Sua sessão expirou. Entre de novo.')
-  }
-  if (resposta.status === 403) {
-    throw new ErroChamada('sem-permissao', 'Acesso não permitido')
-  }
-  // 404: a senha não existe ou é de outro setor. 409: por exemplo "Inicie o atendimento antes
-  // de finalizar". A mensagem vem do back-end.
-  if (resposta.status === 404) {
-    const corpo = await resposta.json()
-    throw new ErroChamada('nao-encontrada', corpo.mensagem)
-  }
-  if (resposta.status === 409) {
-    const corpo = await resposta.json()
-    throw new ErroChamada('aviso', corpo.mensagem)
-  }
-  throw new ErroChamada('aviso', mensagemPadrao)
-}
-
 async function enviar(senhaId: number, acao: 'inicio' | 'fim', mensagemPadrao: string): Promise<Atendimento> {
-  const resposta = await requisitar(`/api/profissional/atendimentos/${senhaId}/${acao}`, 'POST', mensagemPadrao)
+  const resposta = await requisitarProfissional(`/api/profissional/atendimentos/${senhaId}/${acao}`, {
+    metodo: 'POST',
+    mensagemPadrao: mensagemPadrao,
+    rotaDeSenha: true,
+  })
   return resposta.json()
 }
 
 /** Situação atual da senha e do atendimento, para recuperar a tela depois de recarregar. */
 export async function consultarSenhaEmAndamento(senhaId: number): Promise<SenhaEmAndamento> {
-  const resposta = await requisitar(
-    `/api/profissional/atendimentos/${senhaId}`,
-    'GET',
-    'Não foi possível recuperar o paciente chamado. Tente de novo.',
-  )
+  const resposta = await requisitarProfissional(`/api/profissional/atendimentos/${senhaId}`, {
+    metodo: 'GET',
+    mensagemPadrao: 'Não foi possível recuperar o paciente chamado. Tente de novo.',
+    rotaDeSenha: true,
+  })
   return resposta.json()
 }
 
