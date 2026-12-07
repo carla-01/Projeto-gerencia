@@ -270,6 +270,65 @@
   cursor: default;
 }
 
+/* ---------- Observação curta ao finalizar (US15) ---------- */
+
+.profissional-observacao {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  max-width: 532px;
+  margin-top: 14px;
+  text-align: left;
+}
+
+.profissional-observacao label {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--azul);
+}
+
+.profissional-observacao textarea {
+  min-height: 84px;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 15px;
+  color: inherit;
+  background: #ffffff;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  resize: vertical;
+}
+
+.profissional-observacao textarea:focus-visible {
+  outline: 3px solid var(--azul-borda);
+  outline-offset: 1px;
+  border-color: var(--azul);
+}
+
+.profissional-observacao textarea[aria-invalid='true'] {
+  border-color: #b42318;
+}
+
+.profissional-observacao-contador {
+  margin: 0;
+  font-size: 13px;
+  text-align: right;
+  color: var(--texto-suave);
+}
+
+.profissional-observacao-contador-erro {
+  font-weight: 700;
+  color: #b42318;
+}
+
+.profissional-observacao-registrada {
+  max-width: 532px;
+  margin: 4px 0 0;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
 @keyframes profissional-surgir {
   from {
     opacity: 0;
