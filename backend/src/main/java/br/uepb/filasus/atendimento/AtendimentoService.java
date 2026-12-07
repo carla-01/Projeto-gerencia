@@ -5,9 +5,11 @@ import java.time.Instant;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import br.uepb.filasus.fila.FilaAlteradaEvent;
 import br.uepb.filasus.fila.ProfissionalSemSetorException;
 import br.uepb.filasus.fila.Senha;
 import br.uepb.filasus.fila.SenhaChamadaResponse;
@@ -44,13 +46,16 @@ public class AtendimentoService {
     private final SenhaRepository senhaRepository;
     private final AtendimentoRepository atendimentoRepository;
     private final Clock clock;
+    private final ApplicationEventPublisher eventos;
 
     public AtendimentoService(UsuarioRepository usuarioRepository, SenhaRepository senhaRepository,
-                              AtendimentoRepository atendimentoRepository, Clock clock) {
+                              AtendimentoRepository atendimentoRepository, Clock clock,
+                              ApplicationEventPublisher eventos) {
         this.usuarioRepository = usuarioRepository;
         this.senhaRepository = senhaRepository;
         this.atendimentoRepository = atendimentoRepository;
         this.clock = clock;
+        this.eventos = eventos;
     }
 
     /** Inicia o atendimento da senha chamada. profissionalId vem do token. */
@@ -77,6 +82,7 @@ public class AtendimentoService {
             new Atendimento(emAtendimento, profissional, Instant.now(clock)));
         log.info("Atendimento id={} da senha id={} iniciado pelo profissional id={}",
             atendimento.getId(), senhaId, profissionalId);
+        eventos.publishEvent(new FilaAlteradaEvent(emAtendimento.getServico().getId()));
         return new AtendimentoResponse(atendimento);
     }
 
@@ -106,6 +112,8 @@ public class AtendimentoService {
         senha.setStatus(StatusSenha.ATENDIDA);
         atendimento.setFinalizadoEm(Instant.now(clock));
         atendimento.setObservacao(limpar(observacao));
+        // A senha sai da fila e o canal do paciente é fechado (US-17).
+        eventos.publishEvent(new FilaAlteradaEvent(senha.getServico().getId()));
         // A observação pode ter informação de saúde: o log diz só se ela foi escrita.
         log.info("Atendimento id={} da senha id={} finalizado pelo profissional id={} (observação: {})",
             atendimento.getId(), senhaId, profissionalId, atendimento.getObservacao() == null ? "não" : "sim");

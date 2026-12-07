@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -34,16 +35,18 @@ public class EntradaFilaService {
     private final FilaService filaService;
     private final Clock clock;
     private final TransactionTemplate transacao;
+    private final ApplicationEventPublisher eventos;
 
     public EntradaFilaService(PacienteRepository pacienteRepository, ServicoRepository servicoRepository,
                               SenhaRepository senhaRepository, FilaService filaService, Clock clock,
-                              PlatformTransactionManager transactionManager) {
+                              PlatformTransactionManager transactionManager, ApplicationEventPublisher eventos) {
         this.pacienteRepository = pacienteRepository;
         this.servicoRepository = servicoRepository;
         this.senhaRepository = senhaRepository;
         this.filaService = filaService;
         this.clock = clock;
         this.transacao = new TransactionTemplate(transactionManager);
+        this.eventos = eventos;
     }
 
     /** Serviços ativos para o paciente escolher, dizendo se a fila de cada um está aberta agora. */
@@ -99,6 +102,8 @@ public class EntradaFilaService {
         // A prioridade legal é aplicada pela recepção no check-in (US-11).
         Senha senha = senhaRepository.saveAndFlush(
             new Senha(servico, paciente, numero, hoje, Prioridade.NENHUMA, Instant.now(clock)));
+        // Quem já estava conectado vê a fila crescer (US-17).
+        eventos.publishEvent(new FilaAlteradaEvent(servico.getId()));
         return new SenhaResponse(senha);
     }
 

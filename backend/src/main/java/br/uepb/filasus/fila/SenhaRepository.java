@@ -35,6 +35,10 @@ public interface SenhaRepository extends JpaRepository<Senha, Long> {
 
     long countByServicoAndDataRef(Servico servico, LocalDate dataRef);
 
+    /** Id do serviço da senha, sem carregar a senha: agrupa os canais em tempo real (US-17). */
+    @Query("select s.servico.id from Senha s where s.id = :id")
+    Optional<Long> buscarServicoId(@Param("id") Long id);
+
     Optional<Senha> findFirstByPacienteAndServicoAndDataRefAndStatusIn(
         Paciente paciente, Servico servico, LocalDate dataRef, Collection<StatusSenha> status);
 
