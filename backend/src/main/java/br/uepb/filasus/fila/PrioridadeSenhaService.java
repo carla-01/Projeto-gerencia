@@ -6,6 +6,7 @@ import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,12 +36,14 @@ public class PrioridadeSenhaService {
     private final SenhaRepository senhaRepository;
     private final UsuarioRepository usuarioRepository;
     private final Clock clock;
+    private final ApplicationEventPublisher eventos;
 
     public PrioridadeSenhaService(SenhaRepository senhaRepository, UsuarioRepository usuarioRepository,
-                                  Clock clock) {
+                                  Clock clock, ApplicationEventPublisher eventos) {
         this.senhaRepository = senhaRepository;
         this.usuarioRepository = usuarioRepository;
         this.clock = clock;
+        this.eventos = eventos;
     }
 
     /** Marca a prioridade na senha. recepcionistaId vem do token. */
@@ -68,6 +71,8 @@ public class PrioridadeSenhaService {
         Usuario recepcionista = usuarioRepository.getReferenceById(recepcionistaId);
         senha.aplicarPrioridade(prioridade, recepcionista, motivo, Instant.now(clock));
         senhaRepository.save(senha);
+        // A ordem da fila muda para todos do serviço (US-17).
+        eventos.publishEvent(new FilaAlteradaEvent(senha.getServico().getId()));
 
         // Só ids e prioridades no log: o motivo pode ter informação de saúde.
         log.info("Prioridade da senha id={} mudou de {} para {} pela recepcionista id={}",
