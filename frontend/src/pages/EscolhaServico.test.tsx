@@ -33,6 +33,33 @@ type BackEndSimulado = {
   entrada?: RespostaSimulada
   /** Resposta do POST /api/paciente/senhas/{id}/cancelar (US08). */
   cancelamento?: RespostaSimulada
+  /**
+   * Canais SSE da US17, um por abertura, na ordem. Sem canal, a rota /eventos responde JSON,
+   * como um back-end sem tempo real, e a tela fica na consulta periódica.
+   */
+  canais?: CanalSimulado[]
+}
+
+/** Canal SSE simulado (US17): o teste manda os eventos e derruba a conexão quando quiser. */
+type CanalSimulado = {
+  corpo: ReadableStream<Uint8Array>
+  enviar: (senha: unknown) => void
+  cair: () => void
+}
+
+function criarCanal(): CanalSimulado {
+  let controlador: ReadableStreamDefaultController<Uint8Array> | undefined
+  const corpo = new ReadableStream<Uint8Array>({
+    start(c) {
+      controlador = c
+    },
+  })
+  const codificador = new TextEncoder()
+  return {
+    corpo,
+    enviar: (senha) => controlador?.enqueue(codificador.encode('event:posicao\ndata:' + JSON.stringify(senha) + '\n\n')),
+    cair: () => controlador?.error(new TypeError('conexão perdida')),
+  }
 }
 
 function simularBackEnd({
@@ -40,10 +67,17 @@ function simularBackEnd({
   senhas = [{ status: 200, corpo: [] }],
   entrada = { status: 201, corpo: {} },
   cancelamento = { status: 200, corpo: {} },
+  canais = [],
 }: BackEndSimulado = {}) {
   let consultasDeSenha = 0
+  let canaisAbertos = 0
   return vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, opcoes) => {
     let resposta: RespostaSimulada = { status: 200, corpo: servicos }
+    if (String(url).endsWith('/eventos') && canaisAbertos < canais.length) {
+      const canal = canais[canaisAbertos]
+      canaisAbertos++
+      return new Response(canal.corpo, { status: 200, headers: { 'Content-Type': 'text/event-stream' } })
+    }
     if (String(url).endsWith('/cancelar')) {
       resposta = cancelamento
     } else if (url === '/api/paciente/senhas' && opcoes?.method === 'POST') {
@@ -356,6 +390,85 @@ describe('Área do paciente', () => {
       await act(() => vi.advanceTimersByTimeAsync(10000))
 
       expect(await screen.findByRole('heading', { name: 'Você foi chamado' })).toBeInTheDocument()
+    })
+  })
+
+  describe('US17 - Fila em tempo real', () => {
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    /** Abre a tela com a senha do Clínico e espera o canal mandar a posição atual. */
+    async function abrirComCanal(canal: CanalSimulado, senhas: RespostaSimulada[] = [{ status: 200, corpo: [SENHA_CLINICO] }]) {
+      const fetch = simularBackEnd({ senhas, canais: [canal] })
+      abrirComoPaciente()
+      await screen.findByRole('heading', { name: 'Sua senha' })
+      await act(async () => canal.enviar(SENHA_CLINICO))
+      return fetch
+    }
+
+    it('abre o canal da senha com o token do paciente', async () => {
+      const fetch = await abrirComCanal(criarCanal())
+
+      const abertura = fetch.mock.calls.find(([url]) => url === '/api/paciente/senhas/9/eventos')
+      expect(abertura).toBeDefined()
+      expect(new Headers(abertura?.[1]?.headers).get('Authorization')).toBe('Bearer token-paciente')
+    })
+
+    // CT-US17-01 - Atualização automática
+    // Dado que estou com a tela da fila aberta / Quando outro paciente é chamado
+    // Então minha posição muda sem recarregar
+    it('CT-US17-01: a posição muda sozinha quando chega pelo canal', async () => {
+      const canal = criarCanal()
+      await abrirComCanal(canal)
+      expect(screen.getByText('2 pessoas na sua frente')).toBeInTheDocument()
+
+      await act(async () => canal.enviar({ ...SENHA_CLINICO, posicao: 2, pessoasAFrente: 1 }))
+
+      expect(await screen.findByText('1 pessoa na sua frente')).toBeInTheDocument()
+      expect(screen.getByText('2º')).toBeInTheDocument()
+    })
+
+    it('o aviso "Você foi chamado" chega pelo canal', async () => {
+      const canal = criarCanal()
+      await abrirComCanal(canal)
+
+      await act(async () => canal.enviar({ ...SENHA_CLINICO, status: 'CHAMADA', posicao: 0, pessoasAFrente: 0 }))
+
+      expect(await screen.findByRole('heading', { name: 'Você foi chamado' })).toBeInTheDocument()
+    })
+
+    it('senha atendida sai da tela', async () => {
+      const canal = criarCanal()
+      await abrirComCanal(canal)
+
+      await act(async () => canal.enviar({ ...SENHA_CLINICO, status: 'ATENDIDA', posicao: 0, pessoasAFrente: 0 }))
+
+      expect(screen.queryByRole('heading', { name: 'Sua senha' })).not.toBeInTheDocument()
+    })
+
+    it('com o canal no ar, a tela não fica consultando a posição', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      const fetch = await abrirComCanal(criarCanal())
+
+      await act(() => vi.advanceTimersByTimeAsync(30000))
+
+      const consultas = fetch.mock.calls.filter(([url, opcoes]) => url === '/api/paciente/senhas' && !opcoes?.method)
+      expect(consultas).toHaveLength(1)
+    })
+
+    it('se o canal cair, a tela volta a consultar a posição', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      const canal = criarCanal()
+      await abrirComCanal(canal, [
+        { status: 200, corpo: [SENHA_CLINICO] },
+        { status: 200, corpo: [{ ...SENHA_CLINICO, posicao: 1, pessoasAFrente: 0 }] },
+      ])
+
+      await act(async () => canal.cair())
+      await act(() => vi.advanceTimersByTimeAsync(10000))
+
+      expect(await screen.findByText('Você é o próximo da fila')).toBeInTheDocument()
     })
   })
 
