@@ -49,6 +49,8 @@ type OpcoesProfissional = {
   mensagemPadrao: string
   /** true nas rotas de uma senha (US14): o 404 vira 'nao-encontrada'. */
   rotaDeSenha?: boolean
+  /** Enviado como JSON, por exemplo a observação ao finalizar (US15). */
+  corpo?: unknown
 }
 
 /**
@@ -56,17 +58,18 @@ type OpcoesProfissional = {
  * outros casos lança ErroChamada.
  */
 export async function requisitarProfissional(caminho: string, opcoes: OpcoesProfissional): Promise<Response> {
-  const resposta = await requisitar(caminho, { metodo: opcoes.metodo, criarErro })
+  const resposta = await requisitar(caminho, { metodo: opcoes.metodo, corpo: opcoes.corpo, criarErro })
   if (resposta.ok) {
     return resposta
   }
+  // 400: dado recusado, por exemplo a observação com mais de 500 caracteres (US15).
   // 404: a senha não existe ou é de outro setor. 409: profissional sem setor ou, por exemplo,
   // "Inicie o atendimento antes de finalizar". A mensagem vem do back-end.
   if (opcoes.rotaDeSenha && resposta.status === 404) {
     const corpo = await lerCorpoDeErro(resposta)
     throw new ErroChamada('nao-encontrada', corpo?.mensagem ?? opcoes.mensagemPadrao)
   }
-  if (resposta.status === 409) {
+  if (resposta.status === 400 || resposta.status === 409) {
     const corpo = await lerCorpoDeErro(resposta)
     throw new ErroChamada('aviso', corpo?.mensagem ?? opcoes.mensagemPadrao)
   }

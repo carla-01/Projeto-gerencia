@@ -1,7 +1,8 @@
 /**
- * Iniciar e finalizar o atendimento (US14 - SCRUM-168).
+ * Iniciar e finalizar o atendimento (US14 - SCRUM-168) e a observação curta ao finalizar
+ * (US15 - SCRUM-187).
  *
- * Chama o POST /api/profissional/atendimentos/{senhaId}/inicio e /fim (SCRUM-167)
+ * Chama o POST /api/profissional/atendimentos/{senhaId}/inicio e /fim (SCRUM-167 e SCRUM-186)
  * com o token do profissional. Os erros usam o mesmo ErroChamada da tela.
  *
  * Para a tela não perder o paciente ao recarregar, o navegador guarda só o id da senha
@@ -11,7 +12,13 @@ import { CHAVE_SENHA_EM_ANDAMENTO } from './auth'
 import { requisitarProfissional } from './chamada'
 import type { SenhaChamada } from './chamada'
 
-/** Atendimento depois de iniciar ou finalizar. finalizadoEm vem nulo enquanto não termina. */
+/** Limite da observação curta, o mesmo do back-end (US15 - SCRUM-186). */
+export const TAMANHO_MAXIMO_OBSERVACAO = 500
+
+/**
+ * Atendimento depois de iniciar ou finalizar. finalizadoEm vem nulo enquanto não termina.
+ * observacao vem nula quando o profissional não escreveu nada (US15).
+ */
 export type Atendimento = {
   id: number
   senhaId: number
@@ -21,6 +28,7 @@ export type Atendimento = {
   status: string
   iniciadoEm: string
   finalizadoEm: string | null
+  observacao?: string | null
 }
 
 /** Senha chamada e o atendimento dela (nulo enquanto não foi iniciado). */
@@ -29,11 +37,12 @@ export type SenhaEmAndamento = {
   atendimento: Atendimento | null
 }
 
-async function enviar(senhaId: number, acao: 'inicio' | 'fim', mensagemPadrao: string): Promise<Atendimento> {
+async function enviar(senhaId: number, acao: 'inicio' | 'fim', mensagemPadrao: string, corpo?: object): Promise<Atendimento> {
   const resposta = await requisitarProfissional(`/api/profissional/atendimentos/${senhaId}/${acao}`, {
     metodo: 'POST',
     mensagemPadrao: mensagemPadrao,
     rotaDeSenha: true,
+    corpo: corpo,
   })
   return resposta.json()
 }
@@ -69,6 +78,15 @@ export function iniciarAtendimento(senhaId: number): Promise<Atendimento> {
   return enviar(senhaId, 'inicio', 'Não foi possível iniciar o atendimento agora. Tente de novo.')
 }
 
-export function finalizarAtendimento(senhaId: number): Promise<Atendimento> {
-  return enviar(senhaId, 'fim', 'Não foi possível finalizar o atendimento agora. Tente de novo.')
+/**
+ * Finaliza o atendimento. A observação é opcional (US15): vazia ou só com espaços, a chamada
+ * vai sem corpo, como na US14.
+ */
+export function finalizarAtendimento(senhaId: number, observacao = ''): Promise<Atendimento> {
+  const texto = observacao.trim()
+  let corpo: object | undefined
+  if (texto !== '') {
+    corpo = { observacao: texto }
+  }
+  return enviar(senhaId, 'fim', 'Não foi possível finalizar o atendimento agora. Tente de novo.', corpo)
 }
