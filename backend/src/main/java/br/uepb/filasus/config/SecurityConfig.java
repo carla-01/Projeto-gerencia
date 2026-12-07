@@ -10,6 +10,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
+import jakarta.servlet.DispatcherType;
+
 /** Matriz de autorização das APIs do FilaSUS (SCRUM-96). */
 @Configuration
 public class SecurityConfig {
@@ -35,6 +37,9 @@ public class SecurityConfig {
                 .authenticationEntryPoint(authenticationEntryPoint)
                 .accessDeniedHandler(accessDeniedHandler))
             .authorizeHttpRequests(auth -> auth
+                // Canal SSE (US-17): o acesso é conferido no pedido original; as escritas seguintes
+                // do canal voltam como despacho ASYNC, sem o token, e não podem ser barradas.
+                .dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll()
                 .requestMatchers("/auth/**", "/api/auth/**").permitAll()
                 // Autocadastro (US-04): quem está se cadastrando ainda não tem login.
                 .requestMatchers(HttpMethod.POST, "/pacientes/autocadastro").permitAll()
