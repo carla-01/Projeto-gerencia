@@ -1,11 +1,12 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 
 /**
- * Chamar o próximo (US13 - SCRUM-164), iniciar/finalizar o atendimento (US14 - SCRUM-168) e a
- * observação curta ao finalizar (US15 - SCRUM-187). O back-end é simulado e os dados são fictícios.
+ * Chamar o próximo (US13 - SCRUM-164), iniciar/finalizar o atendimento (US14 - SCRUM-168), a
+ * observação curta ao finalizar (US15 - SCRUM-187) e o paciente pendente recuperado do back-end
+ * (SCRUM-178). O back-end é simulado e os dados são fictícios.
  */
 
 const SENHA = {
@@ -33,17 +34,41 @@ const FINALIZADO = { ...ATENDIMENTO, status: 'ATENDIDA', finalizadoEm: '2026-11-
 
 type RespostaSimulada = { status: number; corpo: unknown }
 
-/** Respostas dos POST da tela, na ordem em que são feitos; a última se repete. */
+const ROTA_PENDENTE = '/api/profissional/atendimentos/pendente'
+const NADA_PENDENTE: RespostaSimulada = { status: 204, corpo: null }
+
+/** Resposta do GET /pendente (SCRUM-178). Cada teste começa sem nada pendente. */
+let pendenteNoServidor: RespostaSimulada = NADA_PENDENTE
+
+function responder(resposta: RespostaSimulada): Response {
+  if (resposta.status === 204) {
+    return new Response(null, { status: 204 })
+  }
+  return new Response(JSON.stringify(resposta.corpo), {
+    status: resposta.status,
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
+
+/**
+ * Respostas das outras chamadas da tela, na ordem em que são feitas; a última se repete.
+ * O GET /pendente responde à parte, com pendenteNoServidor.
+ */
 function simularBackEnd(...respostas: RespostaSimulada[]) {
   let quantidade = 0
-  return vi.spyOn(globalThis, 'fetch').mockImplementation(async () => {
+  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+    if (url === ROTA_PENDENTE) {
+      return responder(pendenteNoServidor)
+    }
     const resposta = respostas[Math.min(quantidade, respostas.length - 1)]
     quantidade++
-    return new Response(JSON.stringify(resposta.corpo), {
-      status: resposta.status,
-      headers: { 'Content-Type': 'application/json' },
-    })
+    return responder(resposta)
   })
+}
+
+/** Chamadas feitas pela tela, sem as consultas ao GET /pendente. */
+function chamadasDaTela(fetch: ReturnType<typeof simularBackEnd>) {
+  return fetch.mock.calls.filter(([url]) => url !== ROTA_PENDENTE)
 }
 
 function abrirComo(perfil: string) {
@@ -56,13 +81,17 @@ function abrirComo(perfil: string) {
   )
 }
 
-function chamarProximo() {
-  fireEvent.click(screen.getByRole('button', { name: 'Chamar próximo' }))
+/** Espera a tela terminar a consulta do paciente pendente e clica em "Chamar próximo". */
+async function chamarProximo() {
+  const botao = screen.getByRole('button', { name: 'Chamar próximo' })
+  await waitFor(() => expect(botao).toBeEnabled())
+  fireEvent.click(botao)
 }
 
 describe('Tela do profissional', () => {
   beforeEach(() => {
     localStorage.clear()
+    pendenteNoServidor = NADA_PENDENTE
   })
 
   afterEach(() => {
@@ -73,12 +102,12 @@ describe('Tela do profissional', () => {
     const fetch = simularBackEnd({ status: 200, corpo: CHAMOU })
     abrirComo('PROFISSIONAL')
 
-    chamarProximo()
+    await chamarProximo()
 
     expect(await screen.findByText('007')).toBeInTheDocument()
     expect(screen.getByText('Paciente Fictício')).toBeInTheDocument()
     expect(screen.getByText('Idoso 60+')).toBeInTheDocument()
-    const [url, opcoes] = fetch.mock.calls[0]
+    const [url, opcoes] = chamadasDaTela(fetch)[0]
     expect(url).toBe('/api/profissional/chamadas')
     expect(opcoes?.method).toBe('POST')
   })
@@ -87,7 +116,7 @@ describe('Tela do profissional', () => {
     simularBackEnd({ status: 200, corpo: FILA_VAZIA })
     abrirComo('PROFISSIONAL')
 
-    chamarProximo()
+    await chamarProximo()
 
     expect(await screen.findByText('Não há pacientes aguardando')).toBeInTheDocument()
     expect(screen.getByText('Nenhum paciente chamado ainda.')).toBeInTheDocument()
@@ -97,9 +126,9 @@ describe('Tela do profissional', () => {
     simularBackEnd({ status: 200, corpo: CHAMOU }, { status: 200, corpo: FILA_VAZIA })
     abrirComo('PROFISSIONAL')
 
-    chamarProximo()
+    await chamarProximo()
     await screen.findByText('007')
-    fireEvent.click(await screen.findByRole('button', { name: 'Chamar próximo' }))
+    await chamarProximo()
 
     expect(await screen.findByText('Não há pacientes aguardando')).toBeInTheDocument()
     expect(screen.getByText('007')).toBeInTheDocument()
@@ -112,7 +141,7 @@ describe('Tela do profissional', () => {
     })
     abrirComo('PROFISSIONAL')
 
-    chamarProximo()
+    await chamarProximo()
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Seu usuário não tem setor')
   })
@@ -124,7 +153,7 @@ describe('Tela do profissional', () => {
       { status: 200, corpo: FINALIZADO },
     )
     abrirComo('PROFISSIONAL')
-    chamarProximo()
+    await chamarProximo()
     await screen.findByText('007')
 
     fireEvent.click(screen.getByRole('button', { name: 'Iniciar atendimento' }))
@@ -138,10 +167,8 @@ describe('Tela do profissional', () => {
     expect(screen.getByText(/O paciente saiu da fila/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Iniciar atendimento' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Finalizar atendimento' })).not.toBeInTheDocument()
-    expect(fetch.mock.calls[1][0]).toBe('/api/profissional/atendimentos/41/inicio')
-    expect(fetch.mock.calls[2][0]).toBe('/api/profissional/atendimentos/41/fim')
-    // Finalizado, não há mais o que recuperar ao recarregar.
-    expect(localStorage.getItem('filasus.senhaEmAndamento')).toBeNull()
+    expect(chamadasDaTela(fetch)[1][0]).toBe('/api/profissional/atendimentos/41/inicio')
+    expect(chamadasDaTela(fetch)[2][0]).toBe('/api/profissional/atendimentos/41/fim')
   })
 
   it('CT-US14-02: finalizar sem iniciar pede para iniciar antes', async () => {
@@ -150,7 +177,7 @@ describe('Tela do profissional', () => {
       { status: 409, corpo: { mensagem: 'Inicie o atendimento antes de finalizar' } },
     )
     abrirComo('PROFISSIONAL')
-    chamarProximo()
+    await chamarProximo()
     await screen.findByText('007')
 
     fireEvent.click(screen.getByRole('button', { name: 'Finalizar atendimento' }))
@@ -162,7 +189,7 @@ describe('Tela do profissional', () => {
   it('não chama o próximo enquanto o atendimento está em andamento', async () => {
     simularBackEnd({ status: 200, corpo: CHAMOU }, { status: 200, corpo: ATENDIMENTO })
     abrirComo('PROFISSIONAL')
-    chamarProximo()
+    await chamarProximo()
     await screen.findByText('007')
 
     fireEvent.click(screen.getByRole('button', { name: 'Iniciar atendimento' }))
@@ -171,61 +198,112 @@ describe('Tela do profissional', () => {
     expect(screen.getByRole('button', { name: 'Chamar próximo' })).toBeDisabled()
   })
 
-  it('guarda só o id da senha chamada para recuperar depois', async () => {
+  it('não guarda nada do paciente chamado no navegador', async () => {
     simularBackEnd({ status: 200, corpo: CHAMOU })
     abrirComo('PROFISSIONAL')
 
-    chamarProximo()
+    await chamarProximo()
     await screen.findByText('007')
 
-    expect(localStorage.getItem('filasus.senhaEmAndamento')).toBe('41')
+    expect(Object.keys(localStorage).sort()).toEqual(['filasus.perfil', 'filasus.token'])
   })
 
-  it('ao recarregar, recupera o atendimento aberto e mantém o "Chamar próximo" desativado', async () => {
-    localStorage.setItem('filasus.senhaEmAndamento', '41')
-    const fetch = simularBackEnd({
+  it('ao abrir, pergunta ao back-end se há paciente pendente', async () => {
+    const fetch = simularBackEnd({ status: 200, corpo: CHAMOU })
+    abrirComo('PROFISSIONAL')
+
+    expect(await screen.findByText('Nenhum paciente chamado ainda.')).toBeInTheDocument()
+    const [url, opcoes] = fetch.mock.calls[0]
+    expect(url).toBe(ROTA_PENDENTE)
+    expect(opcoes?.method).toBe('GET')
+    expect(screen.getByRole('button', { name: 'Chamar próximo' })).toBeEnabled()
+  })
+
+  it('CT-US14-03: em outro computador, recupera o paciente chamado e deixa iniciar', async () => {
+    pendenteNoServidor = { status: 200, corpo: { senha: SENHA, atendimento: null } }
+    const fetch = simularBackEnd({ status: 200, corpo: ATENDIMENTO })
+    abrirComo('PROFISSIONAL')
+
+    expect(await screen.findByText('007')).toBeInTheDocument()
+    expect(screen.getByText('Paciente Fictício')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Iniciar atendimento' }))
+
+    expect(await screen.findByText(/Em atendimento desde/)).toBeInTheDocument()
+    expect(chamadasDaTela(fetch)[0][0]).toBe('/api/profissional/atendimentos/41/inicio')
+  })
+
+  it('CT-US14-03: em outro computador, recupera o atendimento aberto e deixa finalizar', async () => {
+    pendenteNoServidor = {
       status: 200,
       corpo: { senha: { ...SENHA, status: 'EM_ATENDIMENTO' }, atendimento: ATENDIMENTO },
-    })
+    }
+    const fetch = simularBackEnd({ status: 200, corpo: FINALIZADO })
     abrirComo('PROFISSIONAL')
 
     expect(await screen.findByText('007')).toBeInTheDocument()
     expect(screen.getByText(/Em atendimento desde/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Chamar próximo' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Finalizar atendimento' })).toBeEnabled()
-    const [url, opcoes] = fetch.mock.calls[0]
-    expect(url).toBe('/api/profissional/atendimentos/41')
-    expect(opcoes?.method).toBe('GET')
+    fireEvent.click(screen.getByRole('button', { name: 'Finalizar atendimento' }))
+
+    expect(await screen.findByText(/Atendimento finalizado às/)).toBeInTheDocument()
+    expect(chamadasDaTela(fetch)[0][0]).toBe('/api/profissional/atendimentos/41/fim')
+    expect(screen.getByRole('button', { name: 'Chamar próximo' })).toBeEnabled()
   })
 
-  it('ao recarregar, recupera o paciente chamado que ainda não começou o atendimento', async () => {
-    localStorage.setItem('filasus.senhaEmAndamento', '41')
-    simularBackEnd({ status: 200, corpo: { senha: SENHA, atendimento: null } })
+  it('CT-US14-04: com paciente pendente, mostra o pedido do back-end e mantém o paciente', async () => {
+    const pedido = 'Você ainda não finalizou o atendimento da senha 007. '
+      + 'Inicie ou finalize esse atendimento antes de chamar o próximo'
+    pendenteNoServidor = { status: 200, corpo: { senha: SENHA, atendimento: null } }
+    simularBackEnd({ status: 409, corpo: { mensagem: pedido } })
     abrirComo('PROFISSIONAL')
+    await screen.findByText('007')
+
+    await chamarProximo()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(pedido)
+    expect(screen.getByText('007')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Iniciar atendimento' })).toBeEnabled()
+  })
+
+  it('CT-US14-04: se o pendente foi chamado em outra aba, ele aparece depois da recusa', async () => {
+    const pedido = 'Você ainda não finalizou o atendimento da senha 007. '
+      + 'Inicie ou finalize esse atendimento antes de chamar o próximo'
+    simularBackEnd({ status: 409, corpo: { mensagem: pedido } })
+    abrirComo('PROFISSIONAL')
+    await screen.findByText('Nenhum paciente chamado ainda.')
+    // Enquanto esta tela estava aberta, o profissional chamou o paciente em outra aba.
+    pendenteNoServidor = { status: 200, corpo: { senha: SENHA, atendimento: null } }
+
+    await chamarProximo()
 
     expect(await screen.findByText('007')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Iniciar atendimento' })).toBeEnabled()
+    expect(screen.getByRole('alert')).toHaveTextContent(pedido)
+  })
+
+  it('avisa quando não consegue consultar o paciente pendente', async () => {
+    pendenteNoServidor = { status: 500, corpo: {} }
+    simularBackEnd({ status: 200, corpo: CHAMOU })
+    abrirComo('PROFISSIONAL')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível recuperar o paciente chamado')
     expect(screen.getByRole('button', { name: 'Chamar próximo' })).toBeEnabled()
   })
 
-  it('ao recarregar, esquece a senha que já saiu de andamento', async () => {
-    localStorage.setItem('filasus.senhaEmAndamento', '41')
-    simularBackEnd({ status: 200, corpo: { senha: { ...SENHA, status: 'ATENDIDA' }, atendimento: FINALIZADO } })
+  it('resposta do pendente fora do formato vira aviso, sem quebrar a tela', async () => {
+    pendenteNoServidor = { status: 200, corpo: { token: 'qualquer coisa' } }
+    simularBackEnd({ status: 200, corpo: CHAMOU })
     abrirComo('PROFISSIONAL')
 
-    expect(await screen.findByText('Nenhum paciente chamado ainda.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Chamar próximo' })).toBeEnabled()
-    expect(localStorage.getItem('filasus.senhaEmAndamento')).toBeNull()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível recuperar o paciente chamado')
+    expect(screen.getByText('Nenhum paciente chamado ainda.')).toBeInTheDocument()
   })
 
-  it('ao recarregar, esquece a senha que não é mais encontrada', async () => {
-    localStorage.setItem('filasus.senhaEmAndamento', '41')
-    simularBackEnd({ status: 404, corpo: { mensagem: 'Senha não encontrada' } })
+  it('sessão expirada ao consultar o pendente volta para o login', async () => {
+    pendenteNoServidor = { status: 401, corpo: {} }
+    simularBackEnd({ status: 200, corpo: CHAMOU })
     abrirComo('PROFISSIONAL')
 
-    expect(await screen.findByText('Nenhum paciente chamado ainda.')).toBeInTheDocument()
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-    expect(localStorage.getItem('filasus.senhaEmAndamento')).toBeNull()
+    await waitFor(() => expect(localStorage.getItem('filasus.token')).toBeNull())
   })
 
   it('outro perfil não abre a tela do profissional', () => {
@@ -238,6 +316,7 @@ describe('Tela do profissional', () => {
 describe('US15 - Observação curta ao finalizar', () => {
   beforeEach(() => {
     localStorage.clear()
+    pendenteNoServidor = NADA_PENDENTE
   })
 
   afterEach(() => {
@@ -248,7 +327,7 @@ describe('US15 - Observação curta ao finalizar', () => {
   async function abrirEmAtendimento(respostaDoFinalizar: RespostaSimulada) {
     const fetch = simularBackEnd({ status: 200, corpo: CHAMOU }, { status: 200, corpo: ATENDIMENTO }, respostaDoFinalizar)
     abrirComo('PROFISSIONAL')
-    chamarProximo()
+    await chamarProximo()
     await screen.findByText('007')
     fireEvent.click(screen.getByRole('button', { name: 'Iniciar atendimento' }))
     await screen.findByText(/Em atendimento desde/)
@@ -266,7 +345,7 @@ describe('US15 - Observação curta ao finalizar', () => {
   it('a caixa só aparece com o atendimento em andamento', async () => {
     simularBackEnd({ status: 200, corpo: CHAMOU })
     abrirComo('PROFISSIONAL')
-    chamarProximo()
+    await chamarProximo()
     await screen.findByText('007')
 
     expect(screen.queryByLabelText('Observação (opcional)')).not.toBeInTheDocument()
@@ -284,7 +363,7 @@ describe('US15 - Observação curta ao finalizar', () => {
     expect(await screen.findByText(/Atendimento finalizado às/)).toBeInTheDocument()
     expect(screen.getByText('Retorno em 30 dias')).toBeInTheDocument()
     expect(screen.queryByLabelText('Observação (opcional)')).not.toBeInTheDocument()
-    const [url, opcoes] = fetch.mock.calls[2]
+    const [url, opcoes] = chamadasDaTela(fetch)[2]
     expect(url).toBe('/api/profissional/atendimentos/41/fim')
     expect(opcoes?.method).toBe('POST')
     expect(JSON.parse(String(opcoes?.body))).toEqual({ observacao: 'Retorno em 30 dias' })
@@ -299,7 +378,7 @@ describe('US15 - Observação curta ao finalizar', () => {
 
     expect(await screen.findByText(/Atendimento finalizado às/)).toBeInTheDocument()
     expect(screen.queryByText(/Observação:/)).not.toBeInTheDocument()
-    const [url, opcoes] = fetch.mock.calls[2]
+    const [url, opcoes] = chamadasDaTela(fetch)[2]
     expect(url).toBe('/api/profissional/atendimentos/41/fim')
     expect(opcoes?.body).toBeUndefined()
   })
@@ -311,7 +390,7 @@ describe('US15 - Observação curta ao finalizar', () => {
     finalizar()
 
     await screen.findByText(/Atendimento finalizado às/)
-    expect(fetch.mock.calls[2][1]?.body).toBeUndefined()
+    expect(chamadasDaTela(fetch)[2][1]?.body).toBeUndefined()
   })
 
   it('mostra o contador de caracteres', async () => {
@@ -331,7 +410,7 @@ describe('US15 - Observação curta ao finalizar', () => {
     expect(screen.getByLabelText('Observação (opcional)')).toHaveAttribute('aria-invalid', 'true')
     expect(screen.getByRole('button', { name: 'Finalizar atendimento' })).toBeDisabled()
     finalizar()
-    expect(fetch).toHaveBeenCalledTimes(2)
+    expect(chamadasDaTela(fetch)).toHaveLength(2)
 
     // Voltando ao limite, pode finalizar de novo.
     escrever('a'.repeat(500))

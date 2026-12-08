@@ -2,14 +2,11 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   TAMANHO_MAXIMO_OBSERVACAO,
-  consultarSenhaEmAndamento,
-  esquecerSenhaEmAndamento,
+  consultarPendente,
   finalizarAtendimento,
-  guardarSenhaEmAndamento,
   iniciarAtendimento,
-  obterSenhaEmAndamento,
 } from '../services/atendimento'
-import type { Atendimento } from '../services/atendimento'
+import type { Atendimento, SenhaEmAndamento } from '../services/atendimento'
 import { fazerLogout } from '../services/auth'
 import { ErroChamada, chamarProximo } from '../services/chamada'
 import type { SenhaChamada } from '../services/chamada'
@@ -109,8 +106,10 @@ function CaixaObservacao({ valor, desativada, onMudar }: PropsCaixaObservacao) {
  * que vem do back-end (CT-US14-02). Enquanto o atendimento está em andamento, o próximo não é
  * chamado, para o atendimento aberto não sumir da tela.
  *
- * Ao recarregar a página, a tela recupera o paciente chamado ou em atendimento pelo id da senha
- * guardado no navegador, e o "Chamar próximo" continua desativado se o atendimento estiver aberto.
+ * Ao abrir, em qualquer computador ou navegador, a tela pergunta ao back-end se há paciente
+ * chamado ou em atendimento que o profissional ainda não finalizou e o mostra para ele iniciar ou
+ * finalizar (SCRUM-178, CT-US14-03). Com esse paciente pendente, o back-end recusa o "Chamar
+ * próximo" e a tela mostra o pedido para resolver o atendimento antes (CT-US14-04).
  *
  * Com o atendimento em andamento, aparece a caixa de observação curta, opcional, com até 500
  * caracteres (US15 - SCRUM-187). Finalizar sem escrever nada funciona como antes.
@@ -124,45 +123,28 @@ export default function PainelProfissional() {
   const [atendimento, setAtendimento] = useState<Atendimento | null>(null)
   const [processando, setProcessando] = useState(false)
   const [observacao, setObservacao] = useState('')
-  // Enquanto busca o paciente que estava na tela antes de recarregar.
-  const [recuperando, setRecuperando] = useState(() => obterSenhaEmAndamento() !== null)
+  // Enquanto pergunta ao back-end se há paciente pendente (SCRUM-178).
+  const [recuperando, setRecuperando] = useState(true)
+
+  /** Mostra o paciente pendente que veio do back-end. */
+  function mostrarPendente(pendente: SenhaEmAndamento) {
+    setSenha(pendente.senha)
+    setAtendimento(pendente.atendimento)
+    setObservacao('')
+  }
 
   useEffect(() => {
-    const senhaId = obterSenhaEmAndamento()
-    if (senhaId === null) {
-      return
-    }
     // Evita mexer na tela se ela já foi fechada quando a resposta chegar.
     let ativa = true
-    consultarSenhaEmAndamento(senhaId)
-      .then((resultado) => {
-        if (!ativa) {
-          return
-        }
-        const status = resultado.senha.status
-        if (status === 'CHAMADA' || status === 'EM_ATENDIMENTO') {
-          setSenha(resultado.senha)
-          setAtendimento(resultado.atendimento)
-        } else {
-          // Já foi atendida, deu falta ou outra mudança: não há mais nada em andamento.
-          esquecerSenhaEmAndamento()
+    consultarPendente()
+      .then((pendente) => {
+        if (ativa && pendente !== null) {
+          mostrarPendente(pendente)
         }
       })
       .catch((e: unknown) => {
-        if (!ativa) {
-          return
-        }
-        if (!(e instanceof ErroChamada)) {
-          setErro('Algo deu errado. Tente de novo.')
-        } else if (e.tipo === 'sem-login') {
-          fazerLogout()
-          navigate('/login', { replace: true })
-        } else if (e.tipo === 'sem-permissao') {
-          navigate('/acesso-negado', { replace: true })
-        } else if (e.tipo === 'nao-encontrada') {
-          esquecerSenhaEmAndamento()
-        } else {
-          setErro(e.message)
+        if (ativa) {
+          tratarErro(e)
         }
       })
       .finally(() => {
@@ -173,6 +155,8 @@ export default function PainelProfissional() {
     return () => {
       ativa = false
     }
+    // Roda só ao abrir a tela: tratarErro e mostrarPendente usam o navigate e os setters, que não mudam.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navigate])
 
   function tratarErro(e: unknown) {
@@ -202,7 +186,6 @@ export default function PainelProfissional() {
         setSenha(resultado.senha)
         setAtendimento(null)
         setObservacao('')
-        guardarSenhaEmAndamento(resultado.senha.id)
       }
       // Com a fila vazia, o último chamado continua na tela.
       if (resultado.mensagem !== null) {
@@ -210,8 +193,27 @@ export default function PainelProfissional() {
       }
     } catch (e) {
       tratarErro(e)
+      if (e instanceof ErroChamada && e.tipo === 'aviso') {
+        await atualizarPendente()
+      }
     }
     setChamando(false)
+  }
+
+  /**
+   * Depois de o back-end recusar o "Chamar próximo" (CT-US14-04), traz para a tela o paciente que
+   * ficou pendente, caso ele tenha sido chamado em outra aba ou computador. Se esta consulta
+   * falhar, fica valendo a mensagem da recusa.
+   */
+  async function atualizarPendente() {
+    try {
+      const pendente = await consultarPendente()
+      if (pendente !== null) {
+        mostrarPendente(pendente)
+      }
+    } catch {
+      // A mensagem da recusa já está na tela.
+    }
   }
 
   async function mudarAtendimento(acao: (senhaId: number) => Promise<Atendimento>) {
@@ -225,7 +227,6 @@ export default function PainelProfissional() {
       const resultado = await acao(senha.id)
       setAtendimento(resultado)
       if (resultado.status === 'ATENDIDA') {
-        esquecerSenhaEmAndamento()
         setObservacao('')
       }
     } catch (e) {
