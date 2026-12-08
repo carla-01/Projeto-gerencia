@@ -2,11 +2,16 @@
  * Fila do paciente (US06 - SCRUM-137, US07 - SCRUM-140 e US08 - SCRUM-129).
  *
  * Chama o GET /api/paciente/servicos e o POST /api/paciente/senhas do back-end
- * (SCRUM-136), o GET /api/paciente/senhas (SCRUM-139) e o
- * POST /api/paciente/senhas/{id}/cancelar (SCRUM-43) com o token do paciente.
+ * (SCRUM-136), o GET /api/paciente/senhas (SCRUM-139), o
+ * POST /api/paciente/senhas/{id}/cancelar (SCRUM-43) e o canal
+ * GET /api/paciente/senhas/{id}/eventos (US17 - SCRUM-192) com o token do paciente.
  */
 import { lerCorpoDeErro, requisitar } from './api'
 import type { FalhaDaApi, OpcoesRequisicao } from './api'
+import { lerEventos } from './sse'
+
+/** Nome do evento do canal em tempo real com a posição nova (FilaTempoRealService). */
+export const EVENTO_POSICAO = 'posicao'
 
 /** Serviço da tela de escolha. aberta = dentro do horário e com senhas disponíveis hoje. */
 export type ServicoDisponivel = {
@@ -96,6 +101,43 @@ export async function cancelarSenha(senhaId: number): Promise<SenhaGerada> {
   const resposta = await chamar('/api/paciente/senhas/' + senhaId + '/cancelar',
     'Não foi possível cancelar a senha agora. Tente de novo.', { metodo: 'POST' })
   return resposta.json()
+}
+
+/**
+ * Acompanha a senha em tempo real (US17 - SCRUM-193) pelo canal SSE do back-end (SCRUM-192).
+ * Cada evento "posicao" traz a senha com a posição nova, no mesmo formato do listarMinhasSenhas.
+ *
+ * A promessa termina quando o back-end fecha o canal (a senha saiu da fila ou o canal expirou)
+ * e falha com ErroFila quando o canal não abre ou cai. sinal fecha o canal quando a tela sai.
+ */
+export async function acompanharSenha(senhaId: number, aoReceber: (senha: PosicaoNaFila) => void,
+  sinal: AbortSignal): Promise<void> {
+  const mensagem = 'Não foi possível acompanhar a fila em tempo real.'
+  const resposta = await chamar('/api/paciente/senhas/' + senhaId + '/eventos', mensagem, { sinal })
+  const tipo = resposta.headers.get('Content-Type') ?? ''
+  if (!tipo.startsWith('text/event-stream') || resposta.body === null) {
+    throw new ErroFila('servidor', mensagem)
+  }
+  try {
+    await lerEventos(resposta.body, (evento) => {
+      if (evento.nome === EVENTO_POSICAO) {
+        aoReceber(JSON.parse(evento.dados))
+      }
+    })
+  } catch (e) {
+    if (sinal.aborted) {
+      throw e
+    }
+    throw new ErroFila('servidor', mensagem)
+  }
+}
+
+/** Status em que a senha sai da fila de vez: o back-end manda o último evento e fecha o canal. */
+export function saiuDaFila(status: string): boolean {
+  if (status === 'ATENDIDA' || status === 'CANCELADA' || status === 'FALTOSO') {
+    return true
+  }
+  return false
 }
 
 /** Só dá para cancelar enquanto a senha está na fila. Depois de chamada, não (CT-US08-02). */
