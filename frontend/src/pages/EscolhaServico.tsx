@@ -58,7 +58,7 @@ export default function EscolhaServico() {
 
   // A posição na fila vem separada dos serviços: se ela falhar, a lista de serviços continua
   // aparecendo. Com senha ativa, o hook confere a situação sozinho (US13).
-  const { senhas, atualizarPosicao } = usePosicaoNaFila(tratarErro)
+  const { senhas, atualizacaoLenta, atualizarPosicao } = usePosicaoNaFila(tratarErro)
 
   function tratarErro(e: unknown) {
     if (!(e instanceof ErroFila)) {
@@ -148,6 +148,12 @@ export default function EscolhaServico() {
 
       {senhas.length > 0 && (
         <div className="fila-minhas-senhas">
+          {/* Canal em tempo real fora do ar (US17, Cenário 2): a posição vem a cada 15 s. */}
+          {atualizacaoLenta && (
+            <p className="fila-atualizacao-lenta" role="status">
+              Atualização mais lenta
+            </p>
+          )}
           {senhas.map((senha) => {
             if (foiChamado(senha.status)) {
               return <CartaoChamado key={senha.id} senha={senha} />
