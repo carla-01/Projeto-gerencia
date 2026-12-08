@@ -152,10 +152,12 @@ CREATE TABLE senha (
     criada_em           TIMESTAMPTZ NOT NULL DEFAULT now(),
     checkin_em          TIMESTAMPTZ,
     chamada_em          TIMESTAMPTZ,
+    chamada_por         BIGINT,                 -- profissional que chamou (SCRUM-178)
 
     CONSTRAINT fk_senha_servico        FOREIGN KEY (servico_id)     REFERENCES servico (id),
     CONSTRAINT fk_senha_paciente       FOREIGN KEY (paciente_id)    REFERENCES paciente (id),
     CONSTRAINT fk_senha_prioridade_por FOREIGN KEY (prioridade_por) REFERENCES usuario (id),
+    CONSTRAINT fk_senha_chamada_por    FOREIGN KEY (chamada_por)    REFERENCES usuario (id),
     CONSTRAINT uk_senha_servico_dia_numero UNIQUE (servico_id, data_ref, numero),
     CONSTRAINT ck_senha_numero CHECK (numero > 0),
     CONSTRAINT ck_senha_status
@@ -172,6 +174,8 @@ CREATE TABLE senha (
 -- Fila do dia de um serviço (posição, próximo a chamar, painel da TV).
 CREATE INDEX ix_senha_fila     ON senha (servico_id, data_ref, status);
 CREATE INDEX ix_senha_paciente ON senha (paciente_id);
+-- SCRUM-178: paciente chamado ou em atendimento que o profissional ainda não finalizou.
+CREATE INDEX ix_senha_chamada_por ON senha (chamada_por, data_ref);
 
 -- US-14/15: início, fim e observação curta, ligado ao profissional.
 CREATE TABLE atendimento (
