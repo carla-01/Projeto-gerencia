@@ -61,8 +61,8 @@ function Consultar([string]$sql) {
     return $saida
 }
 
-# true quando o servidor responde qualquer coisa. Sem login o /actuator/health devolve 401
-# (o SecurityConfig não libera essa rota), e mesmo assim isso mostra que a API está no ar.
+# true quando o servidor responde qualquer coisa: mostra que a API está no ar. Desde a
+# SCRUM-176 o /actuator/health responde 200 sem login; até então devolvia 401.
 function ApiNoAr {
     try {
         Invoke-WebRequest -Uri "$Api/actuator/health" -UseBasicParsing -TimeoutSec 2 | Out-Null

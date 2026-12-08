@@ -41,6 +41,9 @@ public class SecurityConfig {
                 // do canal voltam como despacho ASYNC, sem o token, e não podem ser barradas.
                 .dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll()
                 .requestMatchers("/auth/**", "/api/auth/**").permitAll()
+                // Health check (SCRUM-176): só o status, sem login, para conferir se a API está no
+                // ar (homologacao.txt). Só esse caminho exato; o resto do /actuator exige login.
+                .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
                 // Autocadastro (US-04): quem está se cadastrando ainda não tem login.
                 .requestMatchers(HttpMethod.POST, "/pacientes/autocadastro").permitAll()
                 .requestMatchers("/api/recepcao/**").hasRole("RECEPCIONISTA")
