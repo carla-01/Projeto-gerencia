@@ -26,19 +26,35 @@ function aplicarEvento(senhas: PosicaoNaFila[], recebida: PosicaoNaFila): Posica
   return senhas.map((senha) => (senha.id === recebida.id ? recebida : senha))
 }
 
+/** Devolve o mesmo conjunto quando nada muda, para não renderizar a tela à toa. */
+function comId(ids: ReadonlySet<number>, id: number): ReadonlySet<number> {
+  return ids.has(id) ? ids : new Set(ids).add(id)
+}
+
+function semId(ids: ReadonlySet<number>, id: number): ReadonlySet<number> {
+  if (!ids.has(id)) {
+    return ids
+  }
+  const novos = new Set(ids)
+  novos.delete(id)
+  return novos
+}
+
 /**
  * Posição do paciente na fila (US07 - SCRUM-140), reaproveitada pelas US16 e US17 (SCRUM-185).
  *
  * Busca as senhas ao abrir a tela e abre um canal em tempo real (SSE) para cada uma (US17 -
- * SCRUM-193): a posição e o aviso de chamada chegam sozinhos, sem recarregar. Se o canal não
- * abrir ou cair, a tela volta a conferir de tempos em tempos, como na US13.
+ * SCRUM-193): a posição e o aviso de chamada chegam sozinhos, sem recarregar. Enquanto alguma
+ * senha estiver sem canal no ar (não abriu ou caiu), a tela confere todas de tempos em tempos,
+ * como na US13, para nenhuma ficar desatualizada.
  *
  * aoFalhar recebe o erro da primeira busca e, nas atualizações automáticas, só a sessão
  * expirada: uma falha passageira não incomoda o paciente, porque a próxima busca tenta de novo.
  */
 export function usePosicaoNaFila(aoFalhar: (erro: unknown) => void): PosicaoNaFilaDoPaciente {
   const [senhas, setSenhas] = useState<PosicaoNaFila[]>([])
-  const [canalNoAr, setCanalNoAr] = useState(false)
+  // Ids das senhas cujo canal está no ar: cada senha tem o seu canal, e um pode cair sozinho.
+  const [comCanal, setComCanal] = useState<ReadonlySet<number>>(new Set())
 
   // Guarda a função mais recente sem reiniciar a busca a cada renderização da tela.
   const aoFalharRef = useRef(aoFalhar)
@@ -73,7 +89,7 @@ export function usePosicaoNaFila(aoFalhar: (erro: unknown) => void): PosicaoNaFi
     const controle = new AbortController()
     for (const id of idsAcompanhados.split(',').map(Number)) {
       acompanharSenha(id, (recebida) => {
-        setCanalNoAr(true)
+        setComCanal((atual) => comId(atual, id))
         setSenhas((atuais) => aplicarEvento(atuais, recebida))
       }, controle.signal)
         .catch((e) => {
@@ -85,18 +101,23 @@ export function usePosicaoNaFila(aoFalhar: (erro: unknown) => void): PosicaoNaFi
           }
         })
         .finally(() => {
-          // Canal fechado ou caído: a consulta periódica volta a valer.
+          // Canal fechado ou caído: essa senha volta para a consulta periódica.
           if (!controle.signal.aborted) {
-            setCanalNoAr(false)
+            setComCanal((atual) => semId(atual, id))
           }
         })
     }
-    return () => controle.abort()
+    return () => {
+      controle.abort()
+      // Os canais reabrem; cada senha só sai da consulta quando o canal novo mandar a posição.
+      setComCanal(new Set())
+    }
   }, [idsAcompanhados])
 
   const temSenha = senhas.length > 0
+  const todasComCanal = senhas.every((senha) => comCanal.has(senha.id))
   useEffect(() => {
-    if (!temSenha || canalNoAr) {
+    if (!temSenha || todasComCanal) {
       return
     }
     const relogio = setInterval(() => {
@@ -109,7 +130,7 @@ export function usePosicaoNaFila(aoFalhar: (erro: unknown) => void): PosicaoNaFi
         })
     }, INTERVALO_DE_ATUALIZACAO)
     return () => clearInterval(relogio)
-  }, [temSenha, canalNoAr])
+  }, [temSenha, todasComCanal])
 
   const atualizarPosicao = useCallback(async () => {
     setSenhas(await listarMinhasSenhas())

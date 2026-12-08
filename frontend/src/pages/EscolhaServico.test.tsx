@@ -470,6 +470,35 @@ describe('Área do paciente', () => {
 
       expect(await screen.findByText('Você é o próximo da fila')).toBeInTheDocument()
     })
+
+    // Revisão do PR: cada senha tem o seu canal, e um pode cair enquanto o outro segue no ar.
+    it('com duas senhas, o canal que cai não para a consulta da senha dele', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      const ODONTOLOGIA = { ...SENHA_CLINICO, id: 10, numero: 2, servico: 'Odontologia' }
+      const canalClinico = criarCanal()
+      const canalOdontologia = criarCanal()
+      simularBackEnd({
+        senhas: [
+          { status: 200, corpo: [SENHA_CLINICO, ODONTOLOGIA] },
+          { status: 200, corpo: [{ ...SENHA_CLINICO, status: 'CHAMADA', posicao: 0, pessoasAFrente: 0 }, ODONTOLOGIA] },
+        ],
+        canais: [canalClinico, canalOdontologia],
+      })
+      abrirComoPaciente()
+      await screen.findAllByRole('heading', { name: 'Sua senha' })
+      await act(async () => {
+        canalClinico.enviar(SENHA_CLINICO)
+        canalOdontologia.enviar(ODONTOLOGIA)
+      })
+
+      // O canal do Clínico cai e o da Odontologia continua mandando eventos.
+      await act(async () => canalClinico.cair())
+      await act(async () => canalOdontologia.enviar({ ...ODONTOLOGIA, posicao: 2, pessoasAFrente: 1 }))
+      await act(() => vi.advanceTimersByTimeAsync(10000))
+
+      // A consulta periódica continuou e trouxe a chamada do Clínico.
+      expect(await screen.findByRole('heading', { name: 'Você foi chamado' })).toBeInTheDocument()
+    })
   })
 
   it('volta para o login quando a sessão expira', async () => {
