@@ -1,16 +1,19 @@
 package br.uepb.filasus.fila;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import br.uepb.filasus.atendimento.TempoMedioAtendimentoService;
 import br.uepb.filasus.paciente.Paciente;
 import br.uepb.filasus.paciente.PacienteRepository;
 
@@ -23,6 +26,10 @@ import br.uepb.filasus.paciente.PacienteRepository;
  * Senha chamada, em atendimento, atendida, cancelada ou faltosa não conta.
  * A senha chamada ou em atendimento continua aparecendo para o dono, sem posição
  * (posição 0), para ele ver que foi chamado (US-13 - SCRUM-163).
+ *
+ * Quem está na fila recebe também a estimativa de espera (US-16 - SCRUM-189): pessoas na
+ * frente vezes o tempo médio de atendimento do serviço, em minutos arredondados para cima.
+ * Como o canal em tempo real usa esta mesma resposta, a estimativa vai também no evento SSE.
  */
 @Service
 public class PosicaoFilaService {
@@ -30,12 +37,14 @@ public class PosicaoFilaService {
     private final PacienteRepository pacienteRepository;
     private final SenhaRepository senhaRepository;
     private final Clock clock;
+    private final TempoMedioAtendimentoService tempoMedioService;
 
     public PosicaoFilaService(PacienteRepository pacienteRepository, SenhaRepository senhaRepository,
-                              Clock clock) {
+                              Clock clock, TempoMedioAtendimentoService tempoMedioService) {
         this.pacienteRepository = pacienteRepository;
         this.senhaRepository = senhaRepository;
         this.clock = clock;
+        this.tempoMedioService = tempoMedioService;
     }
 
     /**
@@ -80,6 +89,7 @@ public class PosicaoFilaService {
     public Map<Long, PosicaoFilaResponse> posicoes(Collection<Long> senhaIds) {
         Map<Long, PosicaoFilaResponse> respostas = new HashMap<>();
         Map<String, List<Senha>> filas = new HashMap<>();
+        Map<Long, Optional<Duration>> temposMedios = new HashMap<>();
         for (Senha senha : senhaRepository.findAllById(senhaIds)) {
             if (!SenhaRepository.STATUS_NA_FILA.contains(senha.getStatus())) {
                 respostas.put(senha.getId(), PosicaoFilaResponse.foraDaFila(senha));
@@ -88,7 +98,9 @@ public class PosicaoFilaService {
             String chave = senha.getServico().getId() + "|" + senha.getDataRef();
             List<Senha> fila = filas.computeIfAbsent(chave,
                 c -> senhaRepository.filaDoDia(senha.getServico(), senha.getDataRef()));
-            respostas.put(senha.getId(), new PosicaoFilaResponse(senha, indiceNaFila(fila, senha)));
+            Optional<Duration> tempoMedio = temposMedios.computeIfAbsent(senha.getServico().getId(),
+                tempoMedioService::tempoMedio);
+            respostas.put(senha.getId(), comEstimativa(senha, indiceNaFila(fila, senha), tempoMedio));
         }
         return respostas;
     }
@@ -108,7 +120,18 @@ public class PosicaoFilaService {
         if (!SenhaRepository.STATUS_NA_FILA.contains(senha.getStatus())) {
             return PosicaoFilaResponse.foraDaFila(senha);
         }
-        return new PosicaoFilaResponse(senha, pessoasAFrente(senha, hoje));
+        return comEstimativa(senha, pessoasAFrente(senha, hoje),
+            tempoMedioService.tempoMedio(senha.getServico().getId()));
+    }
+
+    /** Sem tempo médio (sem histórico hoje), a estimativa vai nula: não se inventa número. */
+    private PosicaoFilaResponse comEstimativa(Senha senha, int aFrente, Optional<Duration> tempoMedio) {
+        Integer minutos = null;
+        if (tempoMedio.isPresent()) {
+            long segundos = tempoMedio.get().multipliedBy(aFrente).toSeconds();
+            minutos = (int) Math.ceil(segundos / 60.0);
+        }
+        return new PosicaoFilaResponse(senha, aFrente, minutos);
     }
 
     /** Quantas senhas vêm antes desta na fila do serviço, já com a prioridade legal. */
