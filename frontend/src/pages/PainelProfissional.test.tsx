@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 
 /**
- * Chamar o próximo (US13 - SCRUM-164) e iniciar/finalizar o atendimento (US14 - SCRUM-168).
- * O back-end é simulado e os dados são fictícios.
+ * Chamar o próximo (US13 - SCRUM-164), iniciar/finalizar o atendimento (US14 - SCRUM-168) e a
+ * observação curta ao finalizar (US15 - SCRUM-187). O back-end é simulado e os dados são fictícios.
  */
 
 const SENHA = {
@@ -232,5 +232,124 @@ describe('Tela do profissional', () => {
     abrirComo('PACIENTE')
 
     expect(screen.getByRole('heading', { name: 'Acesso não permitido' })).toBeInTheDocument()
+  })
+})
+
+describe('US15 - Observação curta ao finalizar', () => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  /** Chama o paciente e inicia o atendimento; a próxima resposta simulada é a do finalizar. */
+  async function abrirEmAtendimento(respostaDoFinalizar: RespostaSimulada) {
+    const fetch = simularBackEnd({ status: 200, corpo: CHAMOU }, { status: 200, corpo: ATENDIMENTO }, respostaDoFinalizar)
+    abrirComo('PROFISSIONAL')
+    chamarProximo()
+    await screen.findByText('007')
+    fireEvent.click(screen.getByRole('button', { name: 'Iniciar atendimento' }))
+    await screen.findByText(/Em atendimento desde/)
+    return fetch
+  }
+
+  function escrever(texto: string) {
+    fireEvent.change(screen.getByLabelText('Observação (opcional)'), { target: { value: texto } })
+  }
+
+  function finalizar() {
+    fireEvent.click(screen.getByRole('button', { name: 'Finalizar atendimento' }))
+  }
+
+  it('a caixa só aparece com o atendimento em andamento', async () => {
+    simularBackEnd({ status: 200, corpo: CHAMOU })
+    abrirComo('PROFISSIONAL')
+    chamarProximo()
+    await screen.findByText('007')
+
+    expect(screen.queryByLabelText('Observação (opcional)')).not.toBeInTheDocument()
+  })
+
+  it('envia a observação ao finalizar e mostra o que foi registrado', async () => {
+    const fetch = await abrirEmAtendimento({
+      status: 200,
+      corpo: { ...FINALIZADO, observacao: 'Retorno em 30 dias' },
+    })
+
+    escrever('  Retorno em 30 dias  ')
+    finalizar()
+
+    expect(await screen.findByText(/Atendimento finalizado às/)).toBeInTheDocument()
+    expect(screen.getByText('Retorno em 30 dias')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Observação (opcional)')).not.toBeInTheDocument()
+    const [url, opcoes] = fetch.mock.calls[2]
+    expect(url).toBe('/api/profissional/atendimentos/41/fim')
+    expect(opcoes?.method).toBe('POST')
+    expect(JSON.parse(String(opcoes?.body))).toEqual({ observacao: 'Retorno em 30 dias' })
+    const cabecalhos = opcoes?.headers as Record<string, string>
+    expect(cabecalhos['Content-Type']).toBe('application/json')
+  })
+
+  it('finaliza sem observação como antes, sem corpo na chamada', async () => {
+    const fetch = await abrirEmAtendimento({ status: 200, corpo: FINALIZADO })
+
+    finalizar()
+
+    expect(await screen.findByText(/Atendimento finalizado às/)).toBeInTheDocument()
+    expect(screen.queryByText(/Observação:/)).not.toBeInTheDocument()
+    const [url, opcoes] = fetch.mock.calls[2]
+    expect(url).toBe('/api/profissional/atendimentos/41/fim')
+    expect(opcoes?.body).toBeUndefined()
+  })
+
+  it('observação só com espaços conta como sem observação', async () => {
+    const fetch = await abrirEmAtendimento({ status: 200, corpo: FINALIZADO })
+
+    escrever('   ')
+    finalizar()
+
+    await screen.findByText(/Atendimento finalizado às/)
+    expect(fetch.mock.calls[2][1]?.body).toBeUndefined()
+  })
+
+  it('mostra o contador de caracteres', async () => {
+    await abrirEmAtendimento({ status: 200, corpo: FINALIZADO })
+
+    expect(screen.getByText('0/500 caracteres')).toBeInTheDocument()
+    escrever('Retorno em 30 dias')
+    expect(screen.getByText('18/500 caracteres')).toBeInTheDocument()
+  })
+
+  it('passando de 500 caracteres mostra o limite e não deixa finalizar', async () => {
+    const fetch = await abrirEmAtendimento({ status: 200, corpo: FINALIZADO })
+
+    escrever('a'.repeat(501))
+
+    expect(screen.getByText(/A observação deve ter no máximo 500 caracteres/)).toHaveTextContent('501/500 caracteres')
+    expect(screen.getByLabelText('Observação (opcional)')).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByRole('button', { name: 'Finalizar atendimento' })).toBeDisabled()
+    finalizar()
+    expect(fetch).toHaveBeenCalledTimes(2)
+
+    // Voltando ao limite, pode finalizar de novo.
+    escrever('a'.repeat(500))
+    expect(screen.queryByText(/A observação deve ter no máximo/)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Finalizar atendimento' })).toBeEnabled()
+  })
+
+  it('mostra a mensagem do back-end quando ele recusa a observação', async () => {
+    await abrirEmAtendimento({
+      status: 400,
+      corpo: { campo: 'observacao', mensagem: 'A observação deve ter no máximo 500 caracteres' },
+    })
+
+    escrever('Retorno em 30 dias')
+    finalizar()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('A observação deve ter no máximo 500 caracteres')
+    // O texto continua na caixa para o profissional corrigir.
+    expect(screen.getByLabelText('Observação (opcional)')).toHaveValue('Retorno em 30 dias')
   })
 })

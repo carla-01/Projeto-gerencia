@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
+  TAMANHO_MAXIMO_OBSERVACAO,
   consultarSenhaEmAndamento,
   esquecerSenhaEmAndamento,
   finalizarAtendimento,
@@ -59,6 +60,44 @@ function IconeChamada() {
   )
 }
 
+type PropsCaixaObservacao = {
+  valor: string
+  desativada: boolean
+  onMudar: (valor: string) => void
+}
+
+/**
+ * Observação curta ao finalizar o atendimento (US15 - SCRUM-187), opcional.
+ * O contador mostra quantos caracteres faltam; passando de 500, o aviso aparece e a tela
+ * não deixa finalizar até o texto voltar ao limite.
+ */
+function CaixaObservacao({ valor, desativada, onMudar }: PropsCaixaObservacao) {
+  const passou = valor.length > TAMANHO_MAXIMO_OBSERVACAO
+  let classeContador = 'profissional-observacao-contador'
+  if (passou) {
+    classeContador += ' profissional-observacao-contador-erro'
+  }
+  return (
+    <div className="profissional-observacao">
+      <label htmlFor="observacao-atendimento">Observação (opcional)</label>
+      <textarea
+        id="observacao-atendimento"
+        rows={3}
+        value={valor}
+        disabled={desativada}
+        aria-invalid={passou}
+        aria-describedby="observacao-contador"
+        placeholder="Ex.: retorno em 30 dias"
+        onChange={(evento) => onMudar(evento.target.value)}
+      />
+      <p id="observacao-contador" className={classeContador} aria-live="polite">
+        {passou && 'A observação deve ter no máximo ' + TAMANHO_MAXIMO_OBSERVACAO + ' caracteres. '}
+        {valor.length}/{TAMANHO_MAXIMO_OBSERVACAO} caracteres
+      </p>
+    </div>
+  )
+}
+
 /**
  * Tela do profissional de saúde (US13 - SCRUM-164).
  *
@@ -72,6 +111,9 @@ function IconeChamada() {
  *
  * Ao recarregar a página, a tela recupera o paciente chamado ou em atendimento pelo id da senha
  * guardado no navegador, e o "Chamar próximo" continua desativado se o atendimento estiver aberto.
+ *
+ * Com o atendimento em andamento, aparece a caixa de observação curta, opcional, com até 500
+ * caracteres (US15 - SCRUM-187). Finalizar sem escrever nada funciona como antes.
  */
 export default function PainelProfissional() {
   const navigate = useNavigate()
@@ -81,6 +123,7 @@ export default function PainelProfissional() {
   const [chamando, setChamando] = useState(false)
   const [atendimento, setAtendimento] = useState<Atendimento | null>(null)
   const [processando, setProcessando] = useState(false)
+  const [observacao, setObservacao] = useState('')
   // Enquanto busca o paciente que estava na tela antes de recarregar.
   const [recuperando, setRecuperando] = useState(() => obterSenhaEmAndamento() !== null)
 
@@ -158,6 +201,7 @@ export default function PainelProfissional() {
       if (resultado.senha !== null) {
         setSenha(resultado.senha)
         setAtendimento(null)
+        setObservacao('')
         guardarSenhaEmAndamento(resultado.senha.id)
       }
       // Com a fila vazia, o último chamado continua na tela.
@@ -182,6 +226,7 @@ export default function PainelProfissional() {
       setAtendimento(resultado)
       if (resultado.status === 'ATENDIDA') {
         esquecerSenhaEmAndamento()
+        setObservacao('')
       }
     } catch (e) {
       tratarErro(e)
@@ -198,6 +243,7 @@ export default function PainelProfissional() {
     situacao = atendimento.status
   }
   const emAtendimento = situacao === 'EM_ATENDIMENTO'
+  const observacaoPassouDoLimite = observacao.length > TAMANHO_MAXIMO_OBSERVACAO
 
   let textoBotao = 'Chamar próximo'
   if (chamando) {
@@ -271,6 +317,15 @@ export default function PainelProfissional() {
                   {formatarDuracao(atendimento.iniciadoEm, atendimento.finalizadoEm)}. O paciente saiu da fila.
                 </p>
               )}
+              {atendimento !== null && atendimento.finalizadoEm !== null && atendimento.observacao && (
+                <p className="profissional-observacao-registrada">
+                  <strong>Observação:</strong> {atendimento.observacao}
+                </p>
+              )}
+
+              {emAtendimento && (
+                <CaixaObservacao valor={observacao} desativada={processando} onMudar={setObservacao} />
+              )}
 
               {situacao !== 'ATENDIDA' && (
                 <div className="profissional-acoes">
@@ -285,8 +340,8 @@ export default function PainelProfissional() {
                   <button
                     type="button"
                     className="profissional-finalizar"
-                    disabled={processando}
-                    onClick={() => mudarAtendimento(finalizarAtendimento)}
+                    disabled={processando || observacaoPassouDoLimite}
+                    onClick={() => mudarAtendimento((senhaId) => finalizarAtendimento(senhaId, observacao))}
                   >
                     Finalizar atendimento
                   </button>
