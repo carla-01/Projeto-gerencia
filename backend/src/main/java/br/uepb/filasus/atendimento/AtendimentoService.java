@@ -2,6 +2,9 @@ package br.uepb.filasus.atendimento;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -132,6 +135,25 @@ public class AtendimentoService {
             .map(AtendimentoResponse::new)
             .orElse(null);
         return new SenhaEmAndamentoResponse(new SenhaChamadaResponse(senha), atendimento);
+    }
+
+    /**
+     * Paciente que o profissional chamou ou começou a atender hoje e ainda não finalizou (SCRUM-178).
+     * A tela consulta ao abrir, em qualquer computador ou navegador, para ele iniciar ou finalizar
+     * esse atendimento (CT-US14-03). Vazio quando não há nada pendente.
+     */
+    @Transactional(readOnly = true)
+    public Optional<SenhaEmAndamentoResponse> pendente(Long profissionalId) {
+        buscarProfissional(profissionalId);
+        List<Senha> pendentes = senhaRepository.pendentesDoProfissional(profissionalId, LocalDate.now(clock));
+        if (pendentes.isEmpty()) {
+            return Optional.empty();
+        }
+        Senha senha = pendentes.get(0);
+        AtendimentoResponse atendimento = atendimentoRepository.findBySenha_Id(senha.getId())
+            .map(AtendimentoResponse::new)
+            .orElse(null);
+        return Optional.of(new SenhaEmAndamentoResponse(new SenhaChamadaResponse(senha), atendimento));
     }
 
     /** Tira os espaços das pontas; texto vazio vira nulo. */

@@ -21,7 +21,10 @@ import br.uepb.filasus.usuario.UsuarioRepository;
  *
  * Só entram na chamada as senhas de hoje com check-in feito (PRESENTE) nos serviços do
  * profissional. A ordem é a da prioridade legal (OrdemFila, US-11). A senha escolhida passa
- * para CHAMADA e guarda o horário (chamada_em).
+ * para CHAMADA e guarda o horário (chamada_em) e quem chamou (chamada_por, SCRUM-178).
+ *
+ * O profissional com um paciente chamado ou em atendimento ainda não finalizado não chama o
+ * próximo (SCRUM-178, CT-US14-04): precisa iniciar ou finalizar esse atendimento antes.
  */
 @Service
 public class ChamadaService {
@@ -52,11 +55,15 @@ public class ChamadaService {
         if (setores.isEmpty()) {
             throw new ProfissionalSemSetorException();
         }
+        List<Senha> pendentes = senhaRepository.pendentesDoProfissional(profissionalId, LocalDate.now(clock));
+        if (!pendentes.isEmpty()) {
+            throw new AtendimentoPendenteException(pendentes.get(0).getNumero());
+        }
 
         for (Senha candidata : presentesEmOrdem(setores)) {
             // Só muda se a senha ainda estiver PRESENTE. Se outro profissional chamou a mesma
             // pessoa um instante antes, nada muda aqui e passamos para a próxima.
-            int alteradas = senhaRepository.chamarSePresente(candidata.getId(), Instant.now(clock));
+            int alteradas = senhaRepository.chamarSePresente(candidata.getId(), Instant.now(clock), profissional);
             if (alteradas == 1) {
                 Senha chamada = senhaRepository.findById(candidata.getId())
                     .orElseThrow(SenhaNaoEncontradaException::new);
