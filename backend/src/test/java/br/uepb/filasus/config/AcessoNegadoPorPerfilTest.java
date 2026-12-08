@@ -140,7 +140,7 @@ class AcessoNegadoPorPerfilTest {
             mockMvc.perform(get("/actuator/health")
                     .header("Authorization", "Bearer " + token(perfil)))
                 .andExpect(result -> assertThat(result.getResponse().getStatus())
-                    .as("o health check deve exigir autenticação, não um perfil específico: %s", perfil)
+                    .as("o health check é público (SCRUM-176) e não pode barrar nenhum perfil: %s", perfil)
                     .isEqualTo(200));
         }
     }
