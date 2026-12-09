@@ -4,13 +4,22 @@ import type { PosicaoNaFila } from '../services/fila'
 
 /**
  * De quanto em quanto tempo a tela confere a posição quando o canal em tempo real não está
- * no ar (US13). Com o canal aberto, a posição chega sozinha e a consulta para (US17).
+ * no ar (US17, Cenário 2 - SCRUM-194). Com o canal aberto, a posição chega sozinha e a
+ * consulta para.
  */
-export const INTERVALO_DE_ATUALIZACAO = 10000
+export const INTERVALO_DE_ATUALIZACAO = 15000
+
+/**
+ * Espera entre uma queda do canal e a nova tentativa de abrir. Enquanto a rede não volta, tenta
+ * de novo nesse ritmo; quando volta, reconecta em até esse tempo (meta de 30 s da SCRUM-194).
+ */
+export const TEMPO_PARA_RECONECTAR = 10000
 
 export type PosicaoNaFilaDoPaciente = {
   /** Senhas ativas de hoje, com a posição. Vazia quando o paciente não está em nenhuma fila. */
   senhas: PosicaoNaFila[]
+  /** true quando algum canal caiu e a posição está vindo pela consulta a cada 15 s (SCRUM-194). */
+  atualizacaoLenta: boolean
   /**
    * Busca a posição de novo (depois de entrar na fila, cancelar ou no botão "Atualizar").
    * Se der errado, lança o erro para a tela tratar.
@@ -45,8 +54,11 @@ function semId(ids: ReadonlySet<number>, id: number): ReadonlySet<number> {
  *
  * Busca as senhas ao abrir a tela e abre um canal em tempo real (SSE) para cada uma (US17 -
  * SCRUM-193): a posição e o aviso de chamada chegam sozinhos, sem recarregar. Enquanto alguma
- * senha estiver sem canal no ar (não abriu ou caiu), a tela confere todas de tempos em tempos,
- * como na US13, para nenhuma ficar desatualizada.
+ * senha estiver sem canal no ar (não abriu ou caiu), a tela confere todas a cada 15 s.
+ *
+ * Se o canal de uma senha cai (SCRUM-194), a tela avisa "Atualização mais lenta" e tenta reabrir
+ * só esse canal a cada 10 s; os canais das outras senhas seguem no ar. O aviso some quando o
+ * canal novo manda a posição.
  *
  * aoFalhar recebe o erro da primeira busca e, nas atualizações automáticas, só a sessão
  * expirada: uma falha passageira não incomoda o paciente, porque a próxima busca tenta de novo.
@@ -55,6 +67,8 @@ export function usePosicaoNaFila(aoFalhar: (erro: unknown) => void): PosicaoNaFi
   const [senhas, setSenhas] = useState<PosicaoNaFila[]>([])
   // Ids das senhas cujo canal está no ar: cada senha tem o seu canal, e um pode cair sozinho.
   const [comCanal, setComCanal] = useState<ReadonlySet<number>>(new Set())
+  // Ids das senhas cujo canal caiu e ainda não voltou.
+  const [canalCaido, setCanalCaido] = useState<ReadonlySet<number>>(new Set())
 
   // Guarda a função mais recente sem reiniciar a busca a cada renderização da tela.
   const aoFalharRef = useRef(aoFalhar)
@@ -87,30 +101,53 @@ export function usePosicaoNaFila(aoFalhar: (erro: unknown) => void): PosicaoNaFi
       return
     }
     const controle = new AbortController()
-    for (const id of idsAcompanhados.split(',').map(Number)) {
+    const reconexoes = new Set<ReturnType<typeof setTimeout>>()
+
+    function abrirCanal(id: number) {
+      let falhou = false
+      // A senha saiu da fila: o back-end fecha o canal dela, e isso não é queda.
+      let encerrada = false
       acompanharSenha(id, (recebida) => {
+        encerrada = saiuDaFila(recebida.status)
         setComCanal((atual) => comId(atual, id))
+        setCanalCaido((atual) => semId(atual, id))
         setSenhas((atuais) => aplicarEvento(atuais, recebida))
       }, controle.signal)
         .catch((e) => {
-          if (controle.signal.aborted) {
-            return
-          }
-          if (e instanceof ErroFila && e.tipo === 'sem-login') {
+          falhou = true
+          if (!controle.signal.aborted && e instanceof ErroFila && e.tipo === 'sem-login') {
             aoFalharRef.current(e)
           }
         })
         .finally(() => {
-          // Canal fechado ou caído: essa senha volta para a consulta periódica.
-          if (!controle.signal.aborted) {
-            setComCanal((atual) => semId(atual, id))
+          if (controle.signal.aborted || encerrada) {
+            return
           }
+          // Canal parado: essa senha volta para a consulta periódica até o canal reabrir.
+          setComCanal((atual) => semId(atual, id))
+          if (!falhou) {
+            // O back-end fechou um canal antigo (tempo máximo): reabre na hora.
+            abrirCanal(id)
+            return
+          }
+          setCanalCaido((atual) => comId(atual, id))
+          const reconexao = setTimeout(() => {
+            reconexoes.delete(reconexao)
+            abrirCanal(id)
+          }, TEMPO_PARA_RECONECTAR)
+          reconexoes.add(reconexao)
         })
+    }
+
+    for (const id of idsAcompanhados.split(',').map(Number)) {
+      abrirCanal(id)
     }
     return () => {
       controle.abort()
+      reconexoes.forEach(clearTimeout)
       // Os canais reabrem; cada senha só sai da consulta quando o canal novo mandar a posição.
       setComCanal(new Set())
+      setCanalCaido(new Set())
     }
   }, [idsAcompanhados])
 
@@ -136,5 +173,5 @@ export function usePosicaoNaFila(aoFalhar: (erro: unknown) => void): PosicaoNaFi
     setSenhas(await listarMinhasSenhas())
   }, [])
 
-  return { senhas, atualizarPosicao }
+  return { senhas, atualizacaoLenta: canalCaido.size > 0 && temSenha, atualizarPosicao }
 }

@@ -181,6 +181,17 @@
   border-radius: 8px;
 }
 
+/* Canal em tempo real fora do ar (US17): aviso discreto acima das senhas */
+.fila-atualizacao-lenta {
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 13px;
+  text-align: center;
+  color: var(--texto-suave);
+  background: var(--azul-claro);
+  border-radius: 8px;
+}
+
 /* ---------- Senha e posição (US07) ---------- */
 
 .fila-minhas-senhas {
