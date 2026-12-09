@@ -228,6 +228,42 @@ describe('Área do paciente', () => {
       expect(screen.getAllByRole('heading', { name: 'Sua senha' })).toHaveLength(2)
     })
 
+    // US16 - Com histórico no dia, a estimativa aparece junto com a posição
+    it('mostra "Estimativa: cerca de X min" quando há histórico', async () => {
+      simularBackEnd({ senhas: [{ status: 200, corpo: [{ ...SENHA_CLINICO, estimativaMinutos: 30 }] }] })
+      abrirComoPaciente()
+
+      expect(await screen.findByText('Estimativa: cerca de 30 min')).toBeInTheDocument()
+      expect(screen.getByText('2 pessoas na sua frente')).toBeInTheDocument()
+      expect(screen.queryByText(/Estimativa indisponível/)).not.toBeInTheDocument()
+    })
+
+    // US16 - Sem histórico, o front avisa que não dá para estimar em vez de mostrar um número
+    it('mostra "Estimativa indisponível no momento" quando não há histórico', async () => {
+      simularBackEnd({ senhas: [{ status: 200, corpo: [{ ...SENHA_CLINICO, estimativaMinutos: null }] }] })
+      abrirComoPaciente()
+
+      expect(await screen.findByText('Estimativa indisponível no momento')).toBeInTheDocument()
+      expect(screen.queryByText(/Estimativa: cerca de/)).not.toBeInTheDocument()
+    })
+
+    it('mostra "indisponível" também quando o campo não vem na resposta', async () => {
+      simularBackEnd({ senhas: [{ status: 200, corpo: [SENHA_CLINICO] }] })
+      abrirComoPaciente()
+
+      expect(await screen.findByText('Estimativa indisponível no momento')).toBeInTheDocument()
+    })
+
+    it('não mostra 0 min para quem é o próximo da fila', async () => {
+      simularBackEnd({
+        senhas: [{ status: 200, corpo: [{ ...SENHA_CLINICO, posicao: 1, pessoasAFrente: 0, estimativaMinutos: 0 }] }],
+      })
+      abrirComoPaciente()
+
+      expect(await screen.findByText('Estimativa: menos de 1 min')).toBeInTheDocument()
+      expect(screen.queryByText(/cerca de 0 min/)).not.toBeInTheDocument()
+    })
+
     it('mostra que o check-in já foi feito', async () => {
       simularBackEnd({ senhas: [{ status: 200, corpo: [{ ...SENHA_CLINICO, status: 'PRESENTE' }] }] })
       abrirComoPaciente()
@@ -427,6 +463,19 @@ describe('Área do paciente', () => {
 
       expect(await screen.findByText('1 pessoa na sua frente')).toBeInTheDocument()
       expect(screen.getByText('2º')).toBeInTheDocument()
+    })
+
+    // US16 - O evento do canal também leva a estimativa e ela muda junto com a posição
+    it('a estimativa muda sozinha quando chega pelo canal', async () => {
+      const canal = criarCanal()
+      await abrirComCanal(canal)
+      await act(async () => canal.enviar({ ...SENHA_CLINICO, estimativaMinutos: 20 }))
+      expect(await screen.findByText('Estimativa: cerca de 20 min')).toBeInTheDocument()
+
+      await act(async () => canal.enviar({ ...SENHA_CLINICO, posicao: 2, pessoasAFrente: 1, estimativaMinutos: 10 }))
+
+      expect(await screen.findByText('Estimativa: cerca de 10 min')).toBeInTheDocument()
+      expect(screen.queryByText('Estimativa: cerca de 20 min')).not.toBeInTheDocument()
     })
 
     it('o aviso "Você foi chamado" chega pelo canal', async () => {

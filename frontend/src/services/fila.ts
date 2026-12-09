@@ -29,10 +29,15 @@ export type SenhaGerada = {
   status: string
 }
 
-/** Senha ativa do paciente com a posição na fila (US07). posicao = pessoasAFrente + 1. */
+/**
+ * Senha ativa do paciente com a posição na fila (US07). posicao = pessoasAFrente + 1.
+ * estimativaMinutos (US16 - SCRUM-189) vem vazio quando o serviço ainda não tem atendimento
+ * finalizado hoje: a tela mostra "indisponível" em vez de um número.
+ */
 export type PosicaoNaFila = SenhaGerada & {
   posicao: number
   pessoasAFrente: number
+  estimativaMinutos?: number | null
 }
 
 /** O que a tela deve fazer com o erro. */

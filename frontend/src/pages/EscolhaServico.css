@@ -224,6 +224,12 @@
   font-weight: 600;
 }
 
+.fila-senha-estimativa {
+  margin: 0 0 8px;
+  font-size: 15px;
+  color: var(--texto-suave);
+}
+
 .fila-botao-secundario {
   min-height: 44px; /* área de toque confortável no celular */
   font: inherit;

@@ -20,6 +20,17 @@ function textoPessoasAFrente(pessoas: number): string {
   return pessoas + ' pessoas na sua frente'
 }
 
+/** Estimativa de espera (US16). Sem histórico no dia, avisa que não dá para estimar. */
+function textoEstimativa(minutos: number | null | undefined): string {
+  if (minutos === null || minutos === undefined) {
+    return 'Estimativa indisponível no momento'
+  }
+  if (minutos < 1) {
+    return 'Estimativa: menos de 1 min'
+  }
+  return 'Estimativa: cerca de ' + minutos + ' min'
+}
+
 type PropsCartaoSenha = {
   senha: PosicaoNaFila
   /** true quando o paciente clicou em "Cancelar senha" e falta confirmar. */
@@ -63,6 +74,7 @@ export default function CartaoSenha({
         </div>
       </div>
       <p className="fila-senha-frente">{textoPessoasAFrente(senha.pessoasAFrente)}</p>
+      <p className="fila-senha-estimativa">{textoEstimativa(senha.estimativaMinutos)}</p>
       <p className="fila-detalhe">
         Senha de {formatarData(senha.data)}. {orientacao}
       </p>
