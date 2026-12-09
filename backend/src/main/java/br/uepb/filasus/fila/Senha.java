@@ -11,6 +11,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
+import jakarta.persistence.ForeignKey;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -29,6 +30,10 @@ import jakarta.persistence.UniqueConstraint;
  *
  * A recepção marca a prioridade legal (US-11 - SCRUM-158): a senha guarda quem marcou
  * (prioridade_por), quando (prioridade_em) e o motivo (prioridade_motivo).
+ *
+ * Ao chamar, a senha guarda quem chamou (chamada_por, SCRUM-178). Assim a tela do profissional
+ * recupera o paciente chamado em qualquer computador, e ele não chama o próximo sem resolver
+ * o anterior.
  */
 @Entity
 @Table(name = "senha",
@@ -36,7 +41,8 @@ import jakarta.persistence.UniqueConstraint;
         columnNames = {"servico_id", "data_ref", "numero"}),
     indexes = {
         @Index(name = "ix_senha_fila", columnList = "servico_id, data_ref, status"),
-        @Index(name = "ix_senha_paciente", columnList = "paciente_id")
+        @Index(name = "ix_senha_paciente", columnList = "paciente_id"),
+        @Index(name = "ix_senha_chamada_por", columnList = "chamada_por, data_ref")
     })
 public class Senha {
 
@@ -92,6 +98,11 @@ public class Senha {
     /** Preenchido quando o profissional chama (US-13). */
     @Column(name = "chamada_em")
     private Instant chamadaEm;
+
+    /** Profissional que chamou (SCRUM-178). Nulo antes de chamar e nas senhas chamadas antes do SCRUM-178. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "chamada_por", foreignKey = @ForeignKey(name = "fk_senha_chamada_por"))
+    private Usuario chamadaPor;
 
     /** Construtor vazio exigido pelo JPA. */
     protected Senha() {
@@ -182,5 +193,13 @@ public class Senha {
 
     public void setChamadaEm(Instant chamadaEm) {
         this.chamadaEm = chamadaEm;
+    }
+
+    public Usuario getChamadaPor() {
+        return chamadaPor;
+    }
+
+    public void setChamadaPor(Usuario chamadaPor) {
+        this.chamadaPor = chamadaPor;
     }
 }

@@ -12,6 +12,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import br.uepb.filasus.paciente.Paciente;
+import br.uepb.filasus.usuario.Usuario;
 
 /** Acesso à tabela "senha". */
 public interface SenhaRepository extends JpaRepository<Senha, Long> {
@@ -63,13 +64,29 @@ public interface SenhaRepository extends JpaRepository<Senha, Long> {
     List<Senha> findByServicoAndDataRefAndStatusIn(Servico servico, LocalDate dataRef, Collection<StatusSenha> status);
 
     /**
-     * Chama a senha (US-13) só se ela ainda estiver PRESENTE. Devolve 1 quando chamou e 0 quando
-     * outro profissional chegou antes, para duas pessoas não chamarem o mesmo paciente.
+     * Chama a senha (US-13) só se ela ainda estiver PRESENTE e grava quem chamou (SCRUM-178).
+     * Devolve 1 quando chamou e 0 quando outro profissional chegou antes, para duas pessoas não
+     * chamarem o mesmo paciente.
      */
     @Modifying(clearAutomatically = true)
-    @Query("update Senha s set s.status = br.uepb.filasus.fila.StatusSenha.CHAMADA, s.chamadaEm = :em "
+    @Query("update Senha s set s.status = br.uepb.filasus.fila.StatusSenha.CHAMADA, s.chamadaEm = :em, "
+        + "s.chamadaPor = :profissional "
         + "where s.id = :id and s.status = br.uepb.filasus.fila.StatusSenha.PRESENTE")
-    int chamarSePresente(@Param("id") Long id, @Param("em") Instant em);
+    int chamarSePresente(@Param("id") Long id, @Param("em") Instant em, @Param("profissional") Usuario profissional);
+
+    /**
+     * Pacientes que o profissional deixou pendentes no dia (SCRUM-178), do chamado há mais tempo
+     * para o mais recente: senha CHAMADA por ele e ainda não iniciada, ou senha EM_ATENDIMENTO
+     * com o atendimento aberto por ele. Quem inicia o atendimento passa a ser o responsável, mesmo
+     * que outro profissional tenha chamado.
+     */
+    @Query("select s from Senha s where s.dataRef = :dataRef and ("
+        + "(s.status = br.uepb.filasus.fila.StatusSenha.CHAMADA and s.chamadaPor.id = :profissionalId) "
+        + "or (s.status = br.uepb.filasus.fila.StatusSenha.EM_ATENDIMENTO and exists ("
+        + "select a.id from Atendimento a where a.senha = s and a.profissional.id = :profissionalId))) "
+        + "order by s.chamadaEm asc, s.id asc")
+    List<Senha> pendentesDoProfissional(@Param("profissionalId") Long profissionalId,
+                                        @Param("dataRef") LocalDate dataRef);
 
     /**
      * Passa a senha para EM_ATENDIMENTO (US-14 - SCRUM-167) só se ela ainda estiver CHAMADA.

@@ -163,16 +163,30 @@ class ChamadaControllerTest {
         assertEquals(AGORA, salva.getChamadaEm());
     }
 
+    /**
+     * Desde o SCRUM-178 o profissional só chama o próximo depois de resolver o paciente anterior,
+     * então o teste encerra cada chamado antes de chamar de novo.
+     */
     @Test
     void respeitaAOrdemDePrioridade() throws Exception {
-        presente(1);
-        criarSenha(clinico, 2, StatusSenha.PRESENTE, Prioridade.IDOSO, HOJE);
-        criarSenha(clinico, 3, StatusSenha.PRESENTE, Prioridade.URGENCIA, HOJE);
+        Senha semPrioridade = presente(1);
+        Senha idoso = criarSenha(clinico, 2, StatusSenha.PRESENTE, Prioridade.IDOSO, HOJE);
+        Senha urgencia = criarSenha(clinico, 3, StatusSenha.PRESENTE, Prioridade.URGENCIA, HOJE);
 
         chamar(profissional).andExpect(jsonPath("$.senha.numero").value(3));
+        encerrar(urgencia);
         chamar(profissional).andExpect(jsonPath("$.senha.numero").value(2));
+        encerrar(idoso);
         chamar(profissional).andExpect(jsonPath("$.senha.numero").value(1));
+        encerrar(semPrioridade);
         chamar(profissional).andExpect(jsonPath("$.mensagem").value("Não há pacientes aguardando"));
+    }
+
+    /** Dá a senha chamada como atendida, sem passar pelas rotas da US-14 (testadas em AtendimentoControllerTest). */
+    private void encerrar(Senha senha) {
+        Senha chamada = noBanco(senha);
+        chamada.setStatus(StatusSenha.ATENDIDA);
+        senhaRepository.save(chamada);
     }
 
     @Test

@@ -5,11 +5,12 @@
  * Chama o POST /api/profissional/atendimentos/{senhaId}/inicio e /fim (SCRUM-167 e SCRUM-186)
  * com o token do profissional. Os erros usam o mesmo ErroChamada da tela.
  *
- * Para a tela não perder o paciente ao recarregar, o navegador guarda só o id da senha
- * em andamento (nenhum dado do paciente) e a tela consulta o GET /{senhaId} ao abrir.
+ * Para a tela não perder o paciente ao recarregar ou ao trocar de computador, ela consulta ao
+ * abrir o GET /api/profissional/atendimentos/pendente (SCRUM-178), que devolve o paciente que o
+ * profissional chamou ou está atendendo e ainda não finalizou. Nada do paciente fica guardado
+ * no navegador.
  */
-import { CHAVE_SENHA_EM_ANDAMENTO } from './auth'
-import { requisitarProfissional } from './chamada'
+import { ErroChamada, requisitarProfissional } from './chamada'
 import type { SenhaChamada } from './chamada'
 
 /** Limite da observação curta, o mesmo do back-end (US15 - SCRUM-186). */
@@ -47,31 +48,25 @@ async function enviar(senhaId: number, acao: 'inicio' | 'fim', mensagemPadrao: s
   return resposta.json()
 }
 
-/** Situação atual da senha e do atendimento, para recuperar a tela depois de recarregar. */
-export async function consultarSenhaEmAndamento(senhaId: number): Promise<SenhaEmAndamento> {
-  const resposta = await requisitarProfissional(`/api/profissional/atendimentos/${senhaId}`, {
+/**
+ * Paciente que o profissional chamou ou está atendendo e ainda não finalizou, em qualquer
+ * computador (SCRUM-178). null quando não há nada pendente (204).
+ */
+export async function consultarPendente(): Promise<SenhaEmAndamento | null> {
+  const mensagem = 'Não foi possível recuperar o paciente chamado. Tente de novo.'
+  const resposta = await requisitarProfissional('/api/profissional/atendimentos/pendente', {
     metodo: 'GET',
-    mensagemPadrao: 'Não foi possível recuperar o paciente chamado. Tente de novo.',
-    rotaDeSenha: true,
+    mensagemPadrao: mensagem,
   })
-  return resposta.json()
-}
-
-export function guardarSenhaEmAndamento(senhaId: number): void {
-  localStorage.setItem(CHAVE_SENHA_EM_ANDAMENTO, String(senhaId))
-}
-
-/** Id da senha chamada que ainda não foi finalizada, ou null. */
-export function obterSenhaEmAndamento(): number | null {
-  const valor = Number(localStorage.getItem(CHAVE_SENHA_EM_ANDAMENTO))
-  if (Number.isInteger(valor) && valor > 0) {
-    return valor
+  if (resposta.status === 204) {
+    return null
   }
-  return null
-}
-
-export function esquecerSenhaEmAndamento(): void {
-  localStorage.removeItem(CHAVE_SENHA_EM_ANDAMENTO)
+  const pendente = await resposta.json()
+  // Resposta fora do formato não pode derrubar a tela.
+  if (typeof pendente?.senha?.id !== 'number') {
+    throw new ErroChamada('aviso', mensagem)
+  }
+  return pendente
 }
 
 export function iniciarAtendimento(senhaId: number): Promise<Atendimento> {

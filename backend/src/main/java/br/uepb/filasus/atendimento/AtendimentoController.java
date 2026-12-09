@@ -27,6 +27,10 @@ import jakarta.validation.Valid;
  * GET /{senhaId} devolve a senha e o atendimento, para a tela recuperar o paciente
  * depois de recarregar (SCRUM-168).
  *
+ * GET /pendente devolve o paciente que o profissional chamou ou está atendendo e ainda não
+ * finalizou, em qualquer computador (SCRUM-178, CT-US14-03): 200 com a senha e o atendimento,
+ * ou 204 quando não há nada pendente.
+ *
  * POST /{senhaId}/fim aceita, sem ser obrigatório, { "observacao": "..." } com no máximo
  * 500 caracteres (US-15 - SCRUM-186). Sem corpo, finaliza sem observação, como antes.
  *
@@ -46,6 +50,14 @@ public class AtendimentoController {
 
     public AtendimentoController(AtendimentoService atendimentoService) {
         this.atendimentoService = atendimentoService;
+    }
+
+    /** Paciente chamado ou em atendimento que o profissional ainda não finalizou (SCRUM-178). */
+    @GetMapping("/pendente")
+    public ResponseEntity<SenhaEmAndamentoResponse> pendente(Authentication autenticacao) {
+        return atendimentoService.pendente(Long.valueOf(autenticacao.getName()))
+            .map(ResponseEntity::ok)
+            .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
     /** Situação da senha chamada e do atendimento, para a tela recuperar depois de recarregar (SCRUM-168). */

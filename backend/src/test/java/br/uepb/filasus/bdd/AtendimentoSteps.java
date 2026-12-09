@@ -49,6 +49,7 @@ import io.cucumber.java.pt.Quando;
 /**
  * Passos da US14 - Iniciar e finalizar atendimento (SCRUM-48), pelos endpoints da SCRUM-167,
  * e da US15 - Registrar observação curta (SCRUM-49), pelo endpoint da SCRUM-186 (SCRUM-188).
+ * CT-US14-03 e CT-US14-04 cobrem o bug SCRUM-178 (senha presa em CHAMADA ou EM_ATENDIMENTO).
  * O passo do horário do serviço é o de EntradaFilaSteps. Dados fictícios.
  */
 public class AtendimentoSteps {
@@ -193,6 +194,63 @@ public class AtendimentoSteps {
             .andReturn();
         assertEquals(200, minhaFila.getResponse().getStatus());
         assertEquals(0, corpo(minhaFila).size());
+    }
+
+    // ------------------------------------------------------------------
+    // SCRUM-178 - Senha presa em CHAMADA ou EM_ATENDIMENTO (CT-US14-03 e CT-US14-04)
+    // ------------------------------------------------------------------
+
+    @Dado("que chamei um paciente e não finalizei o atendimento")
+    public void queChameiUmPacienteENaoFinalizei() throws Exception {
+        queChameiOPaciente(1);
+    }
+
+    /**
+     * Outro computador: um login novo, sem nada guardado da tela anterior. A tela só sabe quem
+     * está pendente pelo GET /pendente.
+     */
+    @Quando("abro a tela do profissional em outro computador")
+    public void abroATelaEmOutroComputador() throws Exception {
+        senhaChamadaId = null;
+        resposta = mockMvc.perform(get("/api/profissional/atendimentos/pendente")
+                .header("Authorization", "Bearer " + token()))
+            .andReturn();
+    }
+
+    @Entao("vejo o paciente anterior e posso iniciar ou encerrar o atendimento dele")
+    public void vejoOPacienteAnteriorEPossoAtender() throws Exception {
+        assertEquals(200, resposta.getResponse().getStatus());
+        JsonNode senha = corpo(resposta).get("senha");
+        assertEquals(senhas.get(1).getId(), senha.get("id").asLong());
+        assertEquals("CHAMADA", senha.get("status").asText());
+        assertTrue(corpo(resposta).get("atendimento").isNull());
+
+        // Com o id que veio do servidor, inicia e encerra o atendimento neste computador.
+        senhaChamadaId = senha.get("id").asLong();
+        clicoEmIniciarEDepoisEmFinalizar();
+    }
+
+    /** Paciente 1 chamado e sem atendimento iniciado; o paciente 2 já fez check-in e espera. */
+    @Dado("que chamei um paciente e não iniciei o atendimento")
+    public void queChameiUmPacienteENaoIniciei() throws Exception {
+        queChameiOPaciente(1);
+        queOAtendimentoNaoFoiIniciado();
+        criarSenhaPresente(2);
+    }
+
+    @Quando("tento chamar o próximo")
+    public void tentoChamarOProximo() throws Exception {
+        resposta = mockMvc.perform(post("/api/profissional/chamadas")
+                .header("Authorization", "Bearer " + token()))
+            .andReturn();
+    }
+
+    @Entao("o sistema pede para iniciar ou encerrar o atendimento pendente antes")
+    public void oSistemaPedeParaResolverOPendente() throws Exception {
+        assertEquals(409, resposta.getResponse().getStatus());
+        assertEquals("Você ainda não finalizou o atendimento da senha 001. "
+            + "Inicie ou finalize esse atendimento antes de chamar o próximo",
+            corpo(resposta).get("mensagem").asText());
     }
 
     // ------------------------------------------------------------------

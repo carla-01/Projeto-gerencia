@@ -16,7 +16,8 @@ import org.springframework.web.bind.annotation.RestController;
  *
  * Respostas:
  * - 200 com a senha chamada, ou com "Não há pacientes aguardando" quando não há ninguém presente
- * - 409 quando o profissional não tem setor
+ * - 409 quando o profissional não tem setor ou ainda não finalizou o paciente que chamou
+ *   (SCRUM-178, CT-US14-04)
  */
 @RestController
 @RequestMapping("/api/profissional")
@@ -35,8 +36,8 @@ public class ChamadaController {
         return chamadaService.chamarProximo(profissionalId);
     }
 
-    @ExceptionHandler(ProfissionalSemSetorException.class)
-    public ResponseEntity<Map<String, String>> semSetor(ProfissionalSemSetorException exception) {
+    @ExceptionHandler({ProfissionalSemSetorException.class, AtendimentoPendenteException.class})
+    public ResponseEntity<Map<String, String>> naoPodeChamar(RuntimeException exception) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("mensagem", exception.getMessage()));
     }
 }
