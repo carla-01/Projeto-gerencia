@@ -59,7 +59,11 @@ H2 em memória (backend/src/test/resources/application-test.properties).
 ----------------------------------------------------------------
     cd backend
     mvn spring-boot:run     # sobe a API em http://localhost:8080
-    mvn verify              # compila e roda todos os testes
+    mvn verify              # testes, cobertura (JaCoCo) e análise estática (SpotBugs)
+
+Depois do mvn verify:
+- Cobertura: abra backend/target/site/jacoco/index.html no navegador.
+- Alertas do SpotBugs, com explicação: mvn spotbugs:gui
 
 Health check: http://localhost:8080/actuator/health  -> {"status":"UP"}
 
@@ -80,11 +84,30 @@ Health check: http://localhost:8080/actuator/health  -> {"status":"UP"}
 ----------------------------------------------------------------
 Arquivo: .github/workflows/ci.yml (SCRUM-69)
 
-Roda em todo push e em todo pull request, com três jobs:
+Roda em todo push e em todo pull request, com quatro jobs:
 - Back-end: Java 21 + mvn verify, contra um PostgreSQL 16 de teste que
-  sobe como container no próprio CI
-- Front-end: npm ci, lint, build e npm test
-- build: check único que só passa se back-end e front-end passarem
+  sobe como container no próprio CI. Desde a SCRUM-181, o mvn verify
+  também mede a cobertura (JaCoCo) e faz a análise estática (SpotBugs).
+- Front-end: npm ci, lint (ESLint, a análise estática do front), build e
+  npm test
+- Smoke: sobe back-end, front-end e banco e roda os cenários @smoke no
+  Cypress (SCRUM-123)
+- build: check único que só passa se os três jobs anteriores passarem
+
+Cobertura e análise estática do back-end (SCRUM-181):
+- O job do back-end falha se:
+  - algum teste quebrar;
+  - a cobertura de linhas ficar abaixo de 60% (meta Q-01 do Plano de
+    Qualidade, que vale a partir da R3);
+  - o SpotBugs achar um alerta fora dos tipos justificados em
+    backend/spotbugs-exclude.xml.
+- O percentual de cobertura e o número de alertas aparecem no resumo da
+  execução (Actions > execução > Summary, "Qualidade do back-end") e como
+  aviso "Cobertura do back-end" nos checks do PR.
+- O relatório completo do JaCoCo fica no artefato
+  "relatorio-cobertura-backend" da execução (baixe e abra o index.html).
+- Para ignorar um tipo novo de alerta do SpotBugs, registre o motivo no
+  spotbugs-exclude.xml e combine na revisão do PR.
 
 O check "build" é obrigatório para fazer merge em main e develop
 (Settings > Branches no GitHub). O badge da CI fica no README.
