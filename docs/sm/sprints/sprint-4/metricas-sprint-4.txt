@@ -11,8 +11,10 @@ revisões, commits e execuções da CI de 01/12 a 10/12).
 Pontos planejados: 18
 Pontos entregues: 18 (US15 2 + US16 8 + US17 8), conforme o burndown do Jira, que chega
   a 0 em 09/12
-Velocidade da Sprint 4: 18 pontos. Sprint 1 = 21, Sprint 2 = 15, Sprint 3 = 19 e
-  Sprint 4 = 18. Média das Sprints 1 a 4: 18,25.
+Velocidade da Sprint 4: 18 pontos. Relatório de velocidade do Jira, com a Sprint 4 já
+  concluída: Sprint 1 = 21 de 21, Sprint 2 = 15 de 15, Sprint 3 = 19 de 19 e Sprint 4 =
+  18 de 18. Média das Sprints 1 a 4: 18,25. O Jira mostra "Média: 14.6" porque conta
+  também a Sprint 0, com 0 pontos.
 Capacidade calculada na Planning: cerca de 15 pontos. Entregue: 18 (120% da
   capacidade, 100% do planejado).
 Histórias planejadas x integradas: 3 x 3, com todas as subtarefas integradas na
