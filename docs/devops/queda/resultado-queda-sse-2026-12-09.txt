@@ -1,0 +1,62 @@
+RESULTADO DO TESTE DE QUEDA DO CANAL EM TEMPO REAL
+SCRUM-61 · Driver DA-DIS-I1-01 (Queda do canal em tempo real) · US17 (SCRUM-51)
+Responsável: Maria Eduarda da Nóbrega
+
+----------------------------------------------------------------
+1. COMO FOI RODADO
+----------------------------------------------------------------
+Data: 09/12/2026, por volta de 21:53 às 22:00
+Ambiente: computador local. Front-end da develop (commit d13d8f8) no Vite, back-end em
+  .jar (Java 21) e PostgreSQL 19. O .jar foi montado com a correção do SCRUM-177, que
+  não mexe no tempo real.
+Dados: contas e pacientes fictícios, no serviço Clínico.
+Execução: feita com o assistente Claude, a pedido da responsável, no navegador
+  embutido do app.
+Queda: em vez do "Block request URL" do Chrome DevTools, um script no navegador cortou a
+  conexão SSE aberta (erro de rede) e recusou as novas tentativas. A rota de posição
+  continuou respondendo. Assim a queda acontece no meio do acompanhamento.
+Medição: o horário da chamada foi comparado com o horário em que o texto da tela mudou.
+
+----------------------------------------------------------------
+2. RESULTADO
+----------------------------------------------------------------
+Meta                                   Obtido                         Atendeu?
+-------------------------------------  -----------------------------  --------
+Mostrar "Atualização mais lenta"       apareceu logo após o corte     Sim
+Posição no máximo 15 s desatualizada   4,5 s (3º para 2º)             Sim
+                                       2,5 s (2º para 1º)
+                                       14,5 s (chamada feita logo
+                                       após uma consulta: pior caso)
+SSE reconecta em até 30 s              7,5 s, e o aviso sumiu         Sim
+
+Resultado do driver DA-DIS-I1-01 no cenário descrito: ATENDEU (ver a ressalva na seção 3).
+
+Teste automatizado do front (Vitest): 14 testes de tempo real passaram, com 0 falhas,
+entre eles o CT-US17-02 e a reconexão em até 30 s.
+
+Evidência:
+- queda-sse-2026-12-09-atualizacao-lenta.jpg (canal fora, aviso na tela)
+- queda-sse-2026-12-09-tempo-real-de-volta.jpg (canal religado, aviso sumiu)
+
+----------------------------------------------------------------
+3. RESSALVA: CANAL MUDO SEM ERRO
+----------------------------------------------------------------
+Teste extra, fora do cenário do driver: a conexão continuou aberta, mas nada mais chegava
+(simulado no navegador). O paciente foi chamado e, mais de 60 s depois, a tela ainda
+mostrava "Posição 1º", sem "Você foi chamado", sem "Atualização mais lenta" e sem
+consultar a posição.
+
+Causa: o front só percebe a queda quando a leitura do canal dá erro ou termina. Não há
+tempo limite para o silêncio (frontend/src/services/sse.ts e
+hooks/usePosicaoNaFila.ts). Numa rede móvel real, o navegador pode demorar a dar esse
+erro; esse tempo não foi medido.
+
+Sugestão: abrir um bug. Considerar o canal caído quando passar um tempo sem receber o
+heartbeat do back-end.
+
+----------------------------------------------------------------
+4. LIMITES DO TESTE
+----------------------------------------------------------------
+- A queda foi simulada no navegador, não numa rede 4G ou no Wi-Fi da UBS.
+- Foi uma rodada, em ambiente local.
+- QA acompanhando: ______________________
