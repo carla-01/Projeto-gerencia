@@ -1,0 +1,170 @@
+ATA DA SPRINT PLANNING - SPRINT 4
+FilaSUS · Gerência de Projetos (UEPB, 2026.2)
+
+Data: 01/12/2026
+Horário: 20:00h
+Local: Google Meet
+Facilitação: Adrielly Carla Ferreira de Melo (Scrum Master)
+Product Owner + DevOps: Mirelle Casimiro Silvino
+QA: Maria Eduarda da Nóbrega
+Presentes: Adrielly, Maria Eduarda e Mirelle
+Período da sprint: 01/12/2026 a 10/12/2026 (primeira sprint da R3)
+
+----------------------------------------------------------------
+1. PAUTA
+----------------------------------------------------------------
+- Início da Release 3 e passagem dos papéis
+- Ações da retrospectiva da Sprint 3
+- Capacidade do time e confirmação do escopo pela PO
+- Apresentação das histórias pela PO, em ordem de prioridade
+- Bugs da R2 e drivers arquiteturais da sprint
+- Estimativa e confirmação dos responsáveis
+- Plano de testes da Sprint 4 (QA)
+- Definição do Sprint Goal
+- Definition of Done
+- Revisão dos riscos
+
+----------------------------------------------------------------
+2. SPRINT GOAL
+----------------------------------------------------------------
+O paciente acompanha a posição e a estimativa de espera em tempo real, e o
+profissional registra uma observação ao finalizar o atendimento.
+
+----------------------------------------------------------------
+3. SPRINT BACKLOG - HISTÓRIAS
+----------------------------------------------------------------
+Chave     História                                       Pontos  Responsável     Revisa o PR
+SCRUM-51  [US-17] Fila em tempo real                     8       Adrielly        Maria Eduarda
+SCRUM-50  [US-16] Estimativa de espera                   8       Maria Eduarda   Mirelle
+SCRUM-49  [US-15] Registrar observação curta             2       Mirelle         Maria Eduarda
+
+Total planejado: 18 story points.
+Capacidade: média de 18,3 pontos nas Sprints 1 a 3 (21, 15 e 19). Com folga de 20%
+pelo RSK07, a capacidade fica em cerca de 15 pontos.
+Decisão sobre os 18 pontos: o total fica acima da capacidade. A PO manteve as três
+histórias porque juntas formam o Sprint Goal; sem uma delas a meta fica incompleta.
+Se a capacidade apertar, sai primeiro o SCRUM-176 (severidade baixa) e depois a US15
+(SCRUM-49), que passa para a Sprint 5.
+Os PRs das histórias são revisados pela QA (Maria Eduarda). A US16 é da própria QA,
+que não revisa o próprio código; por isso o PR dela é revisado pela PO (Mirelle).
+A PO + DevOps fica com uma única história (US15), conforme a ação da retrospectiva da
+Sprint 3.
+Definition of Ready conferida nas três histórias: formato "Eu como... preciso... de
+modo que...", critérios de aceite em Gherkin, pontos estimados, prioridade definida,
+dependências identificadas e cabem na sprint.
+
+Subtarefas das histórias:
+US17 (SCRUM-51): SCRUM-192 canal SSE no back-end · SCRUM-193 posição em tempo real na
+  tela · SCRUM-194 consulta a cada 15 s, aviso "Atualização mais lenta" e reconexão ·
+  SCRUM-195 cenários Gherkin
+US16 (SCRUM-50): SCRUM-196 tempo médio de atendimento por serviço · SCRUM-189
+  estimativa de espera no back-end · SCRUM-190 estimativa na tela da fila · SCRUM-191
+  cenários Gherkin
+US15 (SCRUM-49): SCRUM-186 observação no back-end · SCRUM-187 caixa de observação na
+  tela · SCRUM-188 cenários Gherkin
+
+----------------------------------------------------------------
+4. BUGS DA R2 E DRIVERS ARQUITETURAIS
+----------------------------------------------------------------
+Bugs, na ordem da repriorização de 26/11 (bugs não recebem story points):
+Chave      Bug                                      Sev.   Responsável     Revisa o PR
+SCRUM-177  "Fila do dia" da recepção sempre vazia   Média  Maria Eduarda   Mirelle
+SCRUM-178  Senha presa em CHAMADA/EM_ATENDIMENTO    Média  Mirelle         Adrielly
+SCRUM-176  /actuator/health responde 401 sem login  Baixa  Mirelle         Adrielly
+
+O SCRUM-178 é feito junto com a US17, que publica as mudanças de status da senha pelo
+SSE.
+
+Drivers Arquiteturais 1, sem pontos, ligados à US17 (se a US17 sair da sprint, os dois
+saem junto). A QA acompanha a verificação dos dois.
+- SCRUM-60 DA-DES-I1-01 Posição da fila em tempo real (Adrielly, PR revisado pela
+  Mirelle): 200 pacientes conectados por SSE; nova posição em até 5 s para 95% (p95).
+- SCRUM-61 DA-DIS-I1-01 Queda do canal em tempo real (Adrielly, PR revisado pela Maria
+  Eduarda): posição no máximo 15 s desatualizada e reconexão do SSE em até 30 s.
+
+----------------------------------------------------------------
+5. DEPENDÊNCIAS IDENTIFICADAS
+----------------------------------------------------------------
+- US-17 depende da posição na fila (US-07) e das mudanças de status feitas na entrada,
+  no cancelamento, no check-in, na prioridade, na chamada e no atendimento (US-06, 08,
+  10, 11, 13 e 14). A tela (SCRUM-193 e 194) depende do canal do back-end (SCRUM-192).
+- US-16 depende dos horários do atendimento gravados na US-14 (tempo médio, SCRUM-196)
+  e da posição na fila (US-07). A estimativa chega à tela junto com a posição, então a
+  atualização em tempo real vem da US-17.
+- US-15 depende da finalização do atendimento (US-14).
+- A refatoração do front-end (SCRUM-185) extrai a posição da fila para um hook
+  reaproveitado pelas US16 e US17; por isso entra antes das subtarefas de tela delas.
+
+----------------------------------------------------------------
+6. AÇÕES DA RETROSPECTIVA DA SPRINT 3
+----------------------------------------------------------------
+Ação                                                    Responsável     Chave      Situação
+PR aberto recebe a revisão em até 24 horas, com a       Adrielly        SCRUM-197  Na Sprint 4
+  revisora marcada no card
+Quem acumula PO e DevOps pega no máximo uma história    Mirelle         -          Cumprida na
+  na sprint                                                                          Planning (US15)
+PR da primeira subtarefa de cada US aberto até 03/12    Adrielly        -          Na Sprint 4
+  e integrado até a daily de 07/12, conferido nas
+  dailies
+
+As ações são acompanhadas nas dailies e conferidas na Retrospectiva de 10/12.
+
+----------------------------------------------------------------
+7. TAREFAS DE PAPEL NA SPRINT
+----------------------------------------------------------------
+PO + DevOps (Mirelle): SCRUM-179 (T16) plano da R3 e Sprint Goal da Sprint 4,
+  SCRUM-180 (T17) repriorização do backlog após a Review, SCRUM-181 (T18) cobertura de
+  testes e análise estática no CI e SCRUM-185 (T19) refatoração do front-end
+SM (Adrielly): SCRUM-182 (S05) cerimônias, atas e métricas da Sprint 4; SCRUM-197
+  (ação da retro)
+QA (Maria Eduarda): SCRUM-183 (Q08) plano de testes e casos de teste da Sprint 4 e
+  SCRUM-184 (Q09) regressão ampliada (R1 a R3) e análise de tendência de bugs
+
+----------------------------------------------------------------
+8. PAPÉIS DA RELEASE 3
+----------------------------------------------------------------
+PO + DevOps: Mirelle · Scrum Master: Adrielly · QA: Maria Eduarda
+Dev Team: as três integrantes.
+A passagem foi feita na Retrospectiva de 26/11 e vale a partir desta Planning. A Mirelle
+passou à Adrielly os documentos de docs/sm (calendário, acordos de trabalho, registro de
+riscos e registros de impedimentos; próximo número: IMP-07).
+
+----------------------------------------------------------------
+9. QUALIDADE E DEFINITION OF DONE
+----------------------------------------------------------------
+- A QA apresentou o plano de testes da Sprint 4 (SCRUM-183): as 3 histórias, os bugs da
+  R2 e a regressão ampliada da R1 à R3 (SCRUM-184), com casos de teste derivados do
+  Gherkin e automatizados no CI, sempre com dados fictícios.
+- Critério de saída: todos os casos executados e nenhum bug Crítico ou Alto aberto.
+- Definition of Done: a mesma da R2, na planilha online (link em
+  docs/po/definition-of-done.txt). Em cada história, a QA registra a conferência da DoD
+  em comentário no card do Jira antes de a história ir para Concluído e antes do aceite
+  da PO. A história só vai para Concluído depois do último merge.
+- A homologação continua local (docs/devops/homologacao.txt); o aceite das histórias é
+  feito nela.
+
+----------------------------------------------------------------
+10. RISCOS
+----------------------------------------------------------------
+Riscos revisados (docs/sm/registro-de-riscos.txt). O acompanhamento passa para a
+Adrielly (SM da R3).
+Atenção da sprint:
+- RSK07 (sobrecarga): 18 pontos planejados, acima da capacidade de cerca de 15.
+- RSK10 (testes de carga e tempo real): a US17 traz o canal SSE e o driver SCRUM-60
+  mede 200 pacientes conectados.
+- RSK04 (estimativa de espera imprecisa): a US16 entrega a estimativa nesta sprint.
+- RSK06 (internet instável na UBS): coberto pela consulta a cada 15 s e pela reconexão
+  da US17 (SCRUM-194 e driver SCRUM-61).
+- RSK13 (regressão entre histórias no merge): as US16 e US17 mexem na mesma tela e no
+  mesmo hook da posição na fila.
+
+----------------------------------------------------------------
+11. ACOMPANHAMENTO DA SPRINT
+----------------------------------------------------------------
+- Dailies às segundas e quartas, às 20h: 02/12, 07/12 e 09/12.
+- PR da primeira subtarefa de cada US aberto até 03/12 e integrado até a daily de
+  07/12; a SM confere nas dailies.
+- PR aberto recebe revisão em até 24 horas (SCRUM-197); a SM confere nas dailies.
+- Impedimentos com sinalizador no Jira e em sprint-4/registro-de-impedimentos-sprint-4.txt.
+- Burndown acompanhado pela SM durante a sprint.
+- Review e Retrospectiva em 10/12, com a repriorização do backlog (SCRUM-180).
