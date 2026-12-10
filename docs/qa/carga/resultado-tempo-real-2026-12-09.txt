@@ -1,0 +1,53 @@
+RESULTADO DO TESTE DE CARGA - POSIÇÃO DA FILA EM TEMPO REAL
+SCRUM-60 · Driver DA-DES-I1-01 · Q-11 do Plano de Qualidade · US17 (Fila em tempo real)
+Responsável: Adrielly Carla Ferreira de Melo
+
+----------------------------------------------------------------
+1. COMO FOI RODADO
+----------------------------------------------------------------
+Data: 09/12/2026, medição às 17:28:16 (rodada 57381)
+Ambiente: homologação local (docs/devops/homologacao.txt), back-end em .jar montado da
+  develop (commit 78b079c, com a US17 integrada), PostgreSQL 16 e o script no mesmo
+  computador (Java 25).
+Script: docs/qa/carga/TempoRealSse.java
+  java "-Dstdout.encoding=UTF-8" docs/qa/carga/TempoRealSse.java
+Carga: 201 pacientes fictícios na mesma fila do serviço "Teste de Carga" (00:00 às
+  23:59, limite de 300 senhas). A senha 1 com check-in feito; os outros 200 pacientes
+  com o canal SSE da própria senha aberto (GET /api/paciente/senhas/{id}/eventos).
+Estímulo: o profissional do setor chama o próximo (POST /api/profissional/chamadas).
+Medição: tempo entre o envio da chamada e a chegada, em cada um dos 200 canais, do
+  evento "posicao" com uma posição a menos. Canal sem a posição nova em 30 s conta como
+  falha.
+Dados: só fictícios (e-mails carga.*@exemplo.test), apagados com
+  docs/qa/carga/limpar-dados-de-carga.sql depois da medição (0 contas carga.* no banco
+  ao fim).
+
+----------------------------------------------------------------
+2. RESULTADO
+----------------------------------------------------------------
+Meta                                      Obtido                     Atendeu?
+----------------------------------------  -------------------------  --------
+95% veem a nova posição em até 5 s (p95)  p95 = 71,51 ms (0,072 s)   Sim
+Todos os pacientes recebem a posição      200 de 200 (0 falhas)      Sim
+
+Outros números dos 200 canais: mínimo 51,36 ms, média 64,07 ms, mediana 65,74 ms,
+p90 70,88 ms, máximo 72,18 ms. A resposta do POST da chamada levou 73,26 ms.
+
+Resultado do driver DA-DES-I1-01: ATENDEU.
+Valor do Q-11 para o Plano de Qualidade da R3: p95 = 71,51 ms (meta até 5 s).
+
+----------------------------------------------------------------
+3. OBSERVAÇÕES
+----------------------------------------------------------------
+- Uma rodada de ensaio com 5 pacientes, antes da medição, conferiu o script (5 de 5,
+  p95 = 61,37 ms); os dados dela foram apagados antes da rodada com 200.
+- O teste roda no mesmo computador do back-end e do banco, sem rede entre eles; o tempo
+  medido não inclui a internet da UBS nem a rede móvel do paciente (RSK06).
+- O driver previa Spring WebClient para os canais e k6 para a chamada. O teste usa um
+  script único em Java (HttpClient do JDK), para a chamada e a chegada da posição serem
+  medidas com o mesmo relógio, sem Maven nem k6.
+- A rota da chamada no driver (POST /api/atendimento/chamar-proximo) não existe; a
+  rota certa é POST /api/profissional/chamadas (driver na versão 1.2).
+- Foi uma chamada, com 200 pacientes. Várias chamadas seguidas não fizeram parte desta
+  medição: o profissional só chama o próximo depois de resolver o paciente chamado
+  (SCRUM-178).
