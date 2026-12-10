@@ -5,13 +5,23 @@
  * (sem conexão, 401 e 403) chegam à tela como ErroApi.
  */
 import { requisitar } from './api'
+import type { PrioridadeSenha } from './checkIn'
+
+export type ItemFila = {
+  senhaId: number
+  numero: number
+  servico: string
+  nomePaciente: string
+  status: 'AGUARDANDO' | 'PRESENTE'
+  prioridade: PrioridadeSenha
+}
 
 type RespostaFila = {
   usuarioId: string
-  fila: unknown[]
+  fila: ItemFila[]
 }
 
-export async function buscarFilaDoDia(sinal?: AbortSignal): Promise<unknown[]> {
+export async function buscarFilaDoDia(sinal?: AbortSignal): Promise<ItemFila[]> {
   const resposta = await requisitar('/api/recepcao/fila', { sinal: sinal })
   if (!resposta.ok) {
     throw new Error('Não foi possível carregar a fila.')

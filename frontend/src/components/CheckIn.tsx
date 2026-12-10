@@ -12,6 +12,7 @@ import {
 } from '../services/checkIn'
 import type { PrioridadeSenha, ResultadoBusca, SenhaCheckIn } from '../services/checkIn'
 import { mascararCpf, somenteNumeros } from '../services/cpf'
+import { formatarNumero, textoPrioridade } from '../services/formatos'
 import type { ServicoDisponivel } from '../services/fila'
 import './CheckIn.css'
 
@@ -31,30 +32,9 @@ function mascararBusca(texto: string): string {
   return numeros
 }
 
-/** 7 vira "007", como no painel de senhas. */
-function formatarNumero(numero: number): string {
-  return String(numero).padStart(3, '0')
-}
-
 /** "2026-11-24T12:00:00Z" vira "09:00" no horário do navegador. */
 function formatarHora(iso: string): string {
   return new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
-}
-
-function textoPrioridade(prioridade: PrioridadeSenha): string {
-  if (prioridade === 'IDOSO') {
-    return 'Idoso 60+'
-  }
-  if (prioridade === 'GESTANTE') {
-    return 'Gestante'
-  }
-  if (prioridade === 'PCD') {
-    return 'Pessoa com deficiência'
-  }
-  if (prioridade === 'URGENCIA') {
-    return 'Urgência'
-  }
-  return ''
 }
 
 function IconeBusca() {
@@ -91,8 +71,9 @@ function IconeAlerta() {
  * Sem senha hoje, aparece "Paciente sem senha hoje" com a opção de colocá-lo na fila (CT-US10-02).
  * Em cada senha, a recepção também marca a prioridade legal (US11 - SCRUM-160); na urgência,
  * o motivo é obrigatório.
+ * aoAlterarFila avisa o painel para recarregar a fila do dia (SCRUM-177).
  */
-export default function CheckIn() {
+export default function CheckIn({ aoAlterarFila }: { aoAlterarFila?: () => void }) {
   const navigate = useNavigate()
   const campoBusca = useRef<HTMLInputElement>(null)
   const [busca, setBusca] = useState('')
@@ -185,6 +166,7 @@ export default function CheckIn() {
       const marcada = await marcarPrioridade(senha.id, prioridadeEscolhida, motivo.trim())
       trocarSenha({ ...senha, prioridade: marcada.prioridade })
       fecharPrioridade()
+      aoAlterarFila?.()
       setAviso('Prioridade ' + textoPrioridade(marcada.prioridade) + ' marcada na senha '
         + formatarNumero(marcada.numero) + '.')
     } catch (e) {
@@ -217,6 +199,7 @@ export default function CheckIn() {
     try {
       const confirmada = await confirmarPresenca(senha.id)
       trocarSenha(confirmada)
+      aoAlterarFila?.()
       setAviso('Presença confirmada para ' + confirmada.nomePaciente + '.')
     } catch (e) {
       tratarErro(e)
@@ -244,6 +227,7 @@ export default function CheckIn() {
     setOcupado(true)
     try {
       const senha = await colocarNaFila(pacienteId, servicoEscolhido)
+      aoAlterarFila?.()
       // Busca de novo para a senha nova aparecer com o botão de confirmar presença.
       const atualizado = await buscarCheckIn(busca)
       setResultado(atualizado)

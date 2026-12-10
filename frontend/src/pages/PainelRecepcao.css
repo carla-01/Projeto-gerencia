@@ -43,3 +43,50 @@
   font-size: 14px;
   color: #5b6478;
 }
+
+.painel-recepcao-lista {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.painel-recepcao-lista li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 12px 0;
+  border-top: 1px solid #eceef4;
+}
+
+.painel-recepcao-numero {
+  min-width: 44px;
+  font-size: 18px;
+  color: #13238f;
+}
+
+.painel-recepcao-lista .painel-recepcao-nome {
+  font-weight: 600;
+  color: #1b2233;
+}
+
+.painel-recepcao-selos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.painel-recepcao-selos span {
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #3d465c;
+  background: #eef0f6;
+  border-radius: 999px;
+}
+
+.painel-recepcao-selos .painel-recepcao-prioridade {
+  color: #13238f;
+  background: #e4e8fb;
+}
