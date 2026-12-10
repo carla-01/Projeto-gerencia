@@ -2,7 +2,14 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import CartaoChamado from '../components/fila/CartaoChamado'
 import CartaoSenha from '../components/fila/CartaoSenha'
-import { IconeAlerta, IconeCheck } from '../components/Icones'
+import {
+  IconeAlerta,
+  IconeAtualizar,
+  IconeCheck,
+  IconeCruz,
+  IconeEstetoscopio,
+  IconeSair,
+} from '../components/Icones'
 import { usePosicaoNaFila } from '../hooks/usePosicaoNaFila'
 import { fazerLogout } from '../services/auth'
 import { ErroFila, cancelarSenha, entrarNaFila, foiChamado, listarServicos } from '../services/fila'
@@ -124,98 +131,143 @@ export default function EscolhaServico() {
     setAtualizando(false)
   }
 
+  function sair() {
+    fazerLogout()
+    navigate('/login', { replace: true })
+  }
+
+  let subtitulo = 'Escolha o serviço e entre na fila pelo celular.'
+  if (senhas.length > 0) {
+    subtitulo = 'Acompanhe sua vez de onde estiver.'
+  }
+
   return (
-    <main className="fila">
-      <header className="fila-cabecalho">
-        <p className="fila-rotulo">Paciente</p>
-        <h1>Área do paciente</h1>
-        <p>Escolha o serviço e entre na fila pelo celular.</p>
-      </header>
-
-      {aviso !== '' && (
-        <p className="fila-aviso" role="status">
-          <IconeCheck className="fila-icone-alerta" />
-          {aviso}
-        </p>
-      )}
-
-      {erro !== '' && (
-        <div className="fila-alerta" role="alert">
-          <IconeAlerta className="fila-icone-alerta" />
-          {erro}
-        </div>
-      )}
-
-      {senhas.length > 0 && (
-        <div className="fila-minhas-senhas">
-          {/* Canal em tempo real fora do ar (US17, Cenário 2): a posição vem a cada 15 s. */}
-          {atualizacaoLenta && (
-            <p className="fila-atualizacao-lenta" role="status">
-              Atualização mais lenta
-            </p>
-          )}
-          {senhas.map((senha) => {
-            if (foiChamado(senha.status)) {
-              return <CartaoChamado key={senha.id} senha={senha} />
-            }
-            return (
-              <CartaoSenha
-                key={senha.id}
-                senha={senha}
-                confirmando={confirmandoCancelamento === senha.id}
-                cancelando={cancelandoId === senha.id}
-                onPedirCancelamento={() => setConfirmandoCancelamento(senha.id)}
-                onConfirmarCancelamento={() => cancelar(senha)}
-                onDesistir={() => setConfirmandoCancelamento(null)}
-              />
-            )
-          })}
-          <button type="button" className="fila-botao-secundario" disabled={atualizando} onClick={atualizar}>
-            {atualizando ? 'Atualizando...' : 'Atualizar posição'}
+    <div className="fila-pagina">
+      <header className="fila-topo">
+        <div className="fila-topo-conteudo">
+          <div className="fila-marca">
+            <span className="fila-marca-logo">
+              <IconeCruz className="fila-marca-cruz" />
+            </span>
+            <span>
+              <span className="fila-marca-nome">FilaSUS</span>
+              <span className="fila-marca-unidade">Unidade Básica de Saúde</span>
+            </span>
+          </div>
+          <button type="button" className="fila-sair" onClick={sair}>
+            <IconeSair className="fila-sair-icone" />
+            Sair
           </button>
         </div>
-      )}
+      </header>
 
-      <section className="fila-cartao" aria-labelledby="titulo-servicos" aria-busy={carregando}>
-        <h2 id="titulo-servicos" className="fila-secao-titulo">Serviços de hoje</h2>
+      <main className="fila">
+        <header className="fila-cabecalho">
+          <h1>Área do paciente</h1>
+          <p>{subtitulo}</p>
+        </header>
 
-        {carregando && <p className="fila-detalhe">Carregando serviços...</p>}
-
-        {!carregando && servicos.length === 0 && erro === '' && (
-          <p className="fila-detalhe">Nenhum serviço disponível hoje.</p>
+        {aviso !== '' && (
+          <p className="fila-aviso" role="status">
+            <IconeCheck className="fila-icone-alerta" />
+            {aviso}
+          </p>
         )}
 
-        <ul className="fila-lista">
-          {servicos.map((servico) => {
-            // O nome do serviço é único (US09), então dá para comparar pela senha.
-            const jaEstaNaFila = senhas.some((senha) => senha.servico === servico.nome)
-            let textoBotao = 'Entrar na fila'
-            if (jaEstaNaFila) {
-              textoBotao = 'Na fila'
-            } else if (entrandoEm === servico.id) {
-              textoBotao = 'Entrando...'
-            }
-            return (
-              <li key={servico.id} className="fila-servico">
-                <div>
-                  <p className="fila-servico-nome">{servico.nome}</p>
-                  {servico.aberta && <span className="fila-situacao fila-aberta">Fila aberta</span>}
-                  {!servico.aberta && <span className="fila-situacao fila-fechada">Fila fechada</span>}
-                </div>
-                <button
-                  type="button"
-                  className="fila-botao"
-                  disabled={!servico.aberta || jaEstaNaFila || entrandoEm !== null}
-                  aria-label={'Entrar na fila de ' + servico.nome}
-                  onClick={() => entrar(servico)}
-                >
-                  {textoBotao}
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-      </section>
-    </main>
+        {erro !== '' && (
+          <div className="fila-alerta" role="alert">
+            <IconeAlerta className="fila-icone-alerta" />
+            {erro}
+          </div>
+        )}
+
+        {senhas.length > 0 && (
+          <div className="fila-minhas-senhas">
+            {/* Canal em tempo real fora do ar (US17, Cenário 2): a posição vem a cada 15 s. */}
+            {atualizacaoLenta && (
+              <p className="fila-atualizacao-lenta" role="status">
+                Atualização mais lenta
+              </p>
+            )}
+            {senhas.map((senha) => {
+              if (foiChamado(senha.status)) {
+                return <CartaoChamado key={senha.id} senha={senha} />
+              }
+              return (
+                <CartaoSenha
+                  key={senha.id}
+                  senha={senha}
+                  confirmando={confirmandoCancelamento === senha.id}
+                  cancelando={cancelandoId === senha.id}
+                  onPedirCancelamento={() => setConfirmandoCancelamento(senha.id)}
+                  onConfirmarCancelamento={() => cancelar(senha)}
+                  onDesistir={() => setConfirmandoCancelamento(null)}
+                />
+              )
+            })}
+            <button type="button" className="fila-botao-principal" disabled={atualizando} onClick={atualizar}>
+              <IconeAtualizar className="fila-botao-icone" />
+              {atualizando ? 'Atualizando...' : 'Atualizar posição'}
+            </button>
+          </div>
+        )}
+
+        <section className="fila-servicos" aria-labelledby="titulo-servicos" aria-busy={carregando}>
+          <h2 id="titulo-servicos" className="fila-secao-titulo">Serviços de hoje</h2>
+
+          {carregando && <p className="fila-detalhe">Carregando serviços...</p>}
+
+          {!carregando && servicos.length === 0 && erro === '' && (
+            <p className="fila-detalhe">Nenhum serviço disponível hoje.</p>
+          )}
+
+          <ul className="fila-lista">
+            {servicos.map((servico) => {
+              // O nome do serviço é único (US09), então dá para comparar pela senha.
+              const jaEstaNaFila = senhas.some((senha) => senha.servico === servico.nome)
+              let textoBotao = 'Entrar na fila'
+              if (jaEstaNaFila) {
+                textoBotao = 'Na fila'
+              } else if (entrandoEm === servico.id) {
+                textoBotao = 'Entrando...'
+              }
+              let classeServico = 'fila-servico'
+              if (!servico.aberta) {
+                classeServico = 'fila-servico fila-servico-fechado'
+              }
+              return (
+                <li key={servico.id} className={classeServico}>
+                  <span className="fila-servico-icone">
+                    {icone(servico.nome)}
+                  </span>
+                  <div className="fila-servico-texto">
+                    <p className="fila-servico-nome">{servico.nome}</p>
+                    {servico.aberta && <span className="fila-situacao">Fila aberta</span>}
+                    {!servico.aberta && <span className="fila-situacao">Fila fechada</span>}
+                  </div>
+                  <button
+                    type="button"
+                    className="fila-botao"
+                    disabled={!servico.aberta || jaEstaNaFila || entrandoEm !== null}
+                    aria-label={'Entrar na fila de ' + servico.nome}
+                    onClick={() => entrar(servico)}
+                  >
+                    {textoBotao}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      </main>
+    </div>
   )
+}
+
+/** Ícone do serviço pelo nome: estetoscópio para a clínica, cruz da saúde para os demais. */
+function icone(nome: string) {
+  if (nome.toLowerCase().startsWith('clínic') || nome.toLowerCase().startsWith('clinic')) {
+    return <IconeEstetoscopio className="fila-servico-svg" />
+  }
+  return <IconeCruz className="fila-servico-svg" />
 }

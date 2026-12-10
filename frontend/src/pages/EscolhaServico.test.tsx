@@ -116,6 +116,53 @@ describe('Área do paciente', () => {
     vi.restoreAllMocks()
   })
 
+  describe('Cabeçalho e frase de abertura', () => {
+    it('mostra a marca e o botão Sair no lugar do menu provisório', async () => {
+      simularBackEnd()
+      abrirComoPaciente()
+
+      expect(screen.getByText('FilaSUS')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Sair' })).toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: 'Gestor' })).not.toBeInTheDocument()
+      await screen.findByText('Clínico')
+    })
+
+    it('Sair apaga o login e leva para a tela de entrada', async () => {
+      simularBackEnd()
+      abrirComoPaciente()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Sair' }))
+
+      expect(await screen.findByRole('heading', { name: 'Bem-vindo ao FilaSUS' })).toBeInTheDocument()
+      expect(localStorage.getItem('filasus.token')).toBeNull()
+    })
+
+    it('sem senha, pede para escolher o serviço', async () => {
+      simularBackEnd()
+      abrirComoPaciente()
+
+      expect(await screen.findByText('Escolha o serviço e entre na fila pelo celular.')).toBeInTheDocument()
+    })
+
+    it('com senha, mostra a frase de acompanhamento', async () => {
+      simularBackEnd({ senhas: [{ status: 200, corpo: [SENHA_CLINICO] }] })
+      abrirComoPaciente()
+
+      expect(await screen.findByText('Acompanhe sua vez de onde estiver.')).toBeInTheDocument()
+      expect(screen.queryByText('Escolha o serviço e entre na fila pelo celular.')).not.toBeInTheDocument()
+    })
+
+    // O smoke do CI roda a qualquer hora e espera este texto mesmo com a fila fechada (CT-US07-02).
+    it('mantém "Entrar na fila" desabilitado no serviço de fila fechada', async () => {
+      simularBackEnd()
+      abrirComoPaciente()
+
+      const botao = await screen.findByRole('button', { name: 'Entrar na fila de Odontologia' })
+      expect(botao).toHaveTextContent('Entrar na fila')
+      expect(botao).toBeDisabled()
+    })
+  })
+
   describe('US06 - Entrar na fila', () => {
     it('mostra os serviços de hoje dizendo se a fila está aberta', async () => {
       const fetch = simularBackEnd()
