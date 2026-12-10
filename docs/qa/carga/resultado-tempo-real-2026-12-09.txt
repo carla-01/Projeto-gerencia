@@ -46,8 +46,9 @@ Valor do Q-11 para o Plano de Qualidade da R3: p95 = 71,51 ms (meta até 5 s).
 - O driver previa Spring WebClient para os canais e k6 para a chamada. O teste usa um
   script único em Java (HttpClient do JDK), para a chamada e a chegada da posição serem
   medidas com o mesmo relógio, sem Maven nem k6.
-- A rota da chamada no driver (POST /api/atendimento/chamar-proximo) não existe; a
-  rota certa é POST /api/profissional/chamadas (driver na versão 1.2).
+- O driver (versão 1.1) cita a rota POST /api/atendimento/chamar-proximo, que não
+  existe no sistema; a chamada do próximo é feita em POST /api/profissional/chamadas,
+  a rota usada no teste. O driver não foi alterado; esta diferença fica registrada aqui.
 - Foi uma chamada, com 200 pacientes. Várias chamadas seguidas não fizeram parte desta
   medição: o profissional só chama o próximo depois de resolver o paciente chamado
   (SCRUM-178).
