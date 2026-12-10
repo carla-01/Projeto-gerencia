@@ -1,0 +1,167 @@
+CASOS DE TESTE - SPRINT 4 - FilaSUS
+QA: Maria Eduarda da Nóbrega
+Versão 1.0 - 09/12/2026 (Release 3 / Sprint 4, de 01/12 a 10/12)
+
+Histórico:
+  - v1.0 (09/12/2026): casos da US15, US16 e US17 e regressão do bug SCRUM-178.
+
+Referência da execução:
+  - Ambiente: develop, commit 3a668ce (merge do PR #103)
+  - Pipeline: CI #425, GitHub Actions, concluído com sucesso
+  - Back-end: 305 testes sem falhas, entre eles 31 cenários .feature no Cucumber
+  - Front-end: 136 testes sem falhas (Vitest)
+  - Resultado final: 8 casos executados e aprovados
+
+----------------------------------------------------------------
+SCRUM-49 [US-15] Registrar observação curta
+----------------------------------------------------------------
+Subtarefas: SCRUM-186 (back-end), SCRUM-187 (tela), SCRUM-188 (Gherkin)
+
+CT-US15-01  Sucesso   Observação salva
+  Dado que atendo no setor "Clínico"
+  E estou finalizando o atendimento da senha número 1
+  Quando escrevo 500 caracteres e salvo
+  Então a observação fica no histórico do paciente
+  E a observação é visível só para profissionais
+  Issue Jira: SCRUM-49; SCRUM-188
+  Teste automatizado: backend/src/test/resources/features/US15-registrar-observacao.feature (@smoke) · AtendimentoControllerTest · PainelProfissional.test.tsx (US15)
+  Resultado obtido: Passou no CI #425 da develop.
+  Status: Passou
+  Evidência: CI #425, develop, commit 3a668ce
+  Bug aberto: N/A
+
+CT-US15-02  Exceção   Texto longo
+  Dado que atendo no setor "Clínico"
+  E estou escrevendo a observação do atendimento da senha número 1
+  Quando passo de 500 caracteres e tento salvar
+  Então o sistema impede e mostra o limite "A observação deve ter no máximo 500 caracteres"
+  E a senha número 1 fica com a situação "EM_ATENDIMENTO"
+  Issue Jira: SCRUM-49; SCRUM-188
+  Teste automatizado: backend/src/test/resources/features/US15-registrar-observacao.feature · AtendimentoControllerTest · PainelProfissional.test.tsx (US15)
+  Resultado obtido: Passou no CI #425 da develop.
+  Status: Passou
+  Evidência: CI #425, develop, commit 3a668ce
+  Bug aberto: N/A
+
+----------------------------------------------------------------
+SCRUM-50 [US-16] Estimativa de espera
+----------------------------------------------------------------
+Subtarefas: SCRUM-196 e SCRUM-189 (back-end), SCRUM-190 (tela), SCRUM-191 (Gherkin)
+
+CT-US16-01  Sucesso   Estimativa exibida
+  Dado que aguardo com a senha número 3 do serviço "Clínico"
+  E há atendimentos finalizados hoje no serviço, de 10, 20 e 30 minutos
+  Quando vejo a minha posição na fila
+  Então a estimativa de espera é de 40 minutos
+  E a estimativa vem da média de 20 minutos por atendimento vezes 2 pessoas na minha frente
+  Issue Jira: SCRUM-50; SCRUM-191
+  Teste automatizado: backend/src/test/resources/features/US16-estimativa-de-espera.feature (@smoke) · EstimativaEsperaTest · EscolhaServico.test.tsx
+  Resultado obtido: Passou no CI #425 da develop.
+  Status: Passou
+  Evidência: CI #425, develop, commit 3a668ce
+  Bug aberto: N/A
+
+CT-US16-02  Exceção   Sem histórico
+  Dado que aguardo com a senha número 3 do serviço "Clínico"
+  E ainda não houve atendimentos finalizados hoje no serviço
+  Quando vejo a minha posição na fila
+  Então não há estimativa de espera, e a tela mostra que está indisponível
+  E ainda vejo a minha posição 3 com 2 pessoas na minha frente
+  Issue Jira: SCRUM-50; SCRUM-191
+  Teste automatizado: backend/src/test/resources/features/US16-estimativa-de-espera.feature · EstimativaEsperaTest · EscolhaServico.test.tsx
+  Resultado obtido: Passou no CI #425 da develop.
+  Status: Passou
+  Evidência: CI #425, develop, commit 3a668ce
+  Bug aberto: N/A
+
+----------------------------------------------------------------
+SCRUM-51 [US-17] Fila em tempo real
+----------------------------------------------------------------
+Subtarefas: SCRUM-192 (back-end), SCRUM-193 e SCRUM-194 (tela), SCRUM-195 (Gherkin)
+
+CT-US17-01  Sucesso   Atualização automática
+  Dado que estou com a tela da fila aberta com a senha número 3 do serviço "Clínico"
+  E o canal em tempo real me mostra na posição 3 com 2 pessoas na minha frente
+  Quando o profissional chama outro paciente
+  Então o canal em tempo real me mostra na posição 2 com 1 pessoa na minha frente
+  Issue Jira: SCRUM-51; SCRUM-195
+  Teste automatizado: backend/src/test/resources/features/US17-fila-em-tempo-real.feature (@smoke) · FilaTempoRealControllerTest · EscolhaServico.test.tsx#CT-US17-01
+  Resultado obtido: Passou no CI #425 da develop.
+  Status: Passou
+  Evidência: CI #425, develop, commit 3a668ce
+  Bug aberto: N/A
+
+CT-US17-02  Exceção   Canal em tempo real cai
+  Dado que estou com a tela da fila aberta com a senha número 3 do serviço "Clínico"
+  E a conexão em tempo real caiu
+  Quando o profissional chama outro paciente
+  Então o canal caído não recebe a posição nova
+  E a consulta da minha fila mostra a posição 2 com 1 pessoa na minha frente
+  Issue Jira: SCRUM-51; SCRUM-195
+  Teste automatizado: backend/src/test/resources/features/US17-fila-em-tempo-real.feature · EscolhaServico.test.tsx#CT-US17-02
+  Resultado obtido: Passou no CI #425 da develop.
+  Status: Passou
+  Evidência: CI #425, develop, commit 3a668ce
+  Bug aberto: N/A (a queda com erro é tratada; o canal mudo sem erro está nas observações do resumo)
+
+----------------------------------------------------------------
+REGRESSÃO DO BUG SCRUM-178 (US-14)
+----------------------------------------------------------------
+
+CT-US14-03  Exceção   Retomar paciente chamado em outro computador
+  Dado que chamei um paciente e não finalizei o atendimento
+  Quando abro a tela do profissional em outro computador
+  Então vejo o paciente anterior e posso iniciar ou encerrar o atendimento dele
+  Issue Jira: SCRUM-178
+  Teste automatizado: backend/src/test/resources/features/US14-iniciar-finalizar-atendimento.feature · AtendimentoPendenteTest · PainelProfissional.test.tsx#CT-US14-03
+  Resultado obtido: Passou no CI #425 da develop.
+  Status: Passou
+  Evidência: CI #425, develop, commit 3a668ce
+  Bug aberto: N/A
+
+CT-US14-04  Exceção   Chamar o próximo com paciente pendente
+  Dado que chamei um paciente e não iniciei o atendimento
+  Quando tento chamar o próximo
+  Então o sistema pede para iniciar ou encerrar o atendimento pendente antes
+  E a senha número 1 fica com a situação "CHAMADA"
+  E a senha número 2 fica com a situação "PRESENTE"
+  Issue Jira: SCRUM-178
+  Teste automatizado: backend/src/test/resources/features/US14-iniciar-finalizar-atendimento.feature · AtendimentoPendenteTest · PainelProfissional.test.tsx#CT-US14-04
+  Resultado obtido: Passou no CI #425 da develop.
+  Status: Passou
+  Evidência: CI #425, develop, commit 3a668ce
+  Bug aberto: N/A
+
+----------------------------------------------------------------
+RESULTADO DA EXECUÇÃO - CI #425
+----------------------------------------------------------------
+Caso         Data         Resultado final   Bug aberto
+CT-US15-01   09/12/2026   Passou            N/A
+CT-US15-02   09/12/2026   Passou            N/A
+CT-US16-01   09/12/2026   Passou            N/A
+CT-US16-02   09/12/2026   Passou            N/A
+CT-US17-01   09/12/2026   Passou            N/A
+CT-US17-02   09/12/2026   Passou            N/A
+CT-US14-03   09/12/2026   Passou            N/A
+CT-US14-04   09/12/2026   Passou            N/A
+
+----------------------------------------------------------------
+RESUMO DA EXECUÇÃO
+----------------------------------------------------------------
+Total de casos: 8
+Casos executados: 8
+Casos aprovados: 8
+Taxa de aprovação dos executados: 100%
+Casos pendentes: 0
+Casos marcados como smoke: 3 (CT-US15-01, CT-US16-01, CT-US17-01)
+
+Observação (fora dos casos acima):
+  - Média, a registrar no Jira: se o canal em tempo real fica mudo sem dar erro, a tela do
+    paciente não percebe e não consulta a posição (achado na verificação do SCRUM-61).
+
+Drivers arquiteturais verificados na sprint (fora dos casos acima):
+  - DA-DES-I1-01, posição em tempo real (SCRUM-60), 09/12: 200 de 200 pacientes conectados,
+    p95 de 349,67 ms (meta: até 5 s). Script: docs/qa/carga/TempoRealSse.java.
+  - DA-DIS-I1-01, queda do canal (SCRUM-61), 09/12: posição desatualizada em até 14,5 s e tempo
+    real de volta em 7,5 s, com a ressalva do canal mudo. Resultado em
+    docs/devops/queda/resultado-queda-sse-2026-12-09.txt.
