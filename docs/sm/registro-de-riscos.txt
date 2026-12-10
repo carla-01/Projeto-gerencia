@@ -95,3 +95,34 @@ RSK14  (novo) Dependência de hospedagem gratuita   -                 -         
          removido na sprint, mesmo com quatro histórias mexendo na mesma fila.
   RSK14: encerrado em 17/11.
   Na R3 o acompanhamento dos riscos passa para a Adrielly (SM da R3).
+
+01/12 · Planning da Sprint 4 · todos · acompanhamento: Adrielly (SM da R3)
+  Reavaliado em 01/12: nenhum valor mudou em relação a 26/11 (ata da Planning da
+  Sprint 4, item 10).
+  Atenção da sprint:
+  RSK07: 18 pontos planejados, acima da capacidade de cerca de 15 (média de 18,3 com
+         folga de 20%). Se apertar, sai primeiro o SCRUM-176 e depois a US15.
+  RSK10: a US17 traz o canal em tempo real (SSE); o driver SCRUM-60 mede 200
+         pacientes conectados.
+  RSK04: a US16 entrega a estimativa de espera nesta sprint.
+  RSK06: coberto pela consulta a cada 15 s e pela reconexão da US17 (SCRUM-194 e
+         driver SCRUM-61).
+  RSK13: as US16 e US17 mexem na mesma tela e no mesmo hook da posição na fila.
+
+10/12 · Review e Retrospectiva da Sprint 4 · todos · acompanhamento: Adrielly (SM da R3)
+  Reavaliado em 10/12 (proposta da SM; o time confirma os valores):
+  RSK07: sem mudança (4 x 4 = 16). Gatilho aconteceu pela quarta sprint seguida: o
+         burndown ficou em 18 pontos até a noite de 09/12, e 11 dos 21 PRs da sprint
+         entraram em 09/12. Ação: mover cada história para Concluído assim que for
+         aceita e cobrar na daily os PRs abertos há mais de 24 horas (ata da Retro da
+         Sprint 4, item 3).
+  RSK10: proposta P 3 -> 2 (3 x 4 = 12 -> 2 x 4 = 8). Os dois testes de carga
+         atenderam: pico de entrada na fila (SCRUM-62, p95 = 13,82 ms) e 200 conexões
+         SSE (SCRUM-60, p95 = 71,51 ms, meta 5 s).
+  RSK06: sem mudança (3 x 4 = 12). A queda do canal (SCRUM-61) atendeu o driver, mas
+         a QA achou o caso do canal mudo sem erro: a tela não percebe a queda. Ação:
+         bug como primeiro item da Sprint 5 (repriorização da SCRUM-180).
+  RSK04: sem mudança (4 x 3 = 12). A US16 entregou a estimativa pelo tempo médio de
+         atendimento; a precisão ainda não foi medida com dados reais.
+  RSK13: sem mudança. Gatilho não aconteceu: CI verde na develop, mesmo com a US16, a
+         US17 e a SCRUM-199 mexendo na mesma tela da área do paciente.
