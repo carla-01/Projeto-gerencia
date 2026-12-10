@@ -1,5 +1,9 @@
+import { IconeCruz, IconePessoa, IconePessoaCheck } from '../Icones'
 import { podeCancelar } from '../../services/fila'
 import type { PosicaoNaFila } from '../../services/fila'
+
+/** Quantas pessoas desenhar na fila antes de a linha ficar comprida demais. */
+const MAXIMO_ICONES = 6
 
 // As classes fila-* estão em pages/EscolhaServico.css, importado pela tela da fila.
 
@@ -61,56 +65,60 @@ export default function CartaoSenha({
   }
   return (
     <section className="fila-cartao fila-senha" aria-labelledby={idTitulo}>
-      <h2 id={idTitulo}>Sua senha</h2>
-      <p className="fila-senha-servico">{senha.servico}</p>
-      <div className="fila-senha-dados">
-        <div>
-          <p className="fila-senha-rotulo">Senha</p>
-          <p className="fila-senha-numero">{senha.numero}</p>
+      <IconeCruz className="fila-senha-cruz" />
+      <div className="fila-senha-conteudo">
+        <h2 id={idTitulo} className="fila-senha-titulo">Sua senha</h2>
+        <p className="fila-senha-servico">
+          {senha.servico} · senha <strong>{senha.numero}</strong>
+        </p>
+        <p className="fila-senha-rotulo">Sua posição na fila</p>
+        <p className="fila-senha-numero">{senha.posicao}º</p>
+        <div className="fila-senha-pessoas" aria-hidden="true">
+          {Array.from({ length: Math.min(senha.pessoasAFrente, MAXIMO_ICONES) }, (_, i) => (
+            <IconePessoa key={i} className="fila-senha-pessoa" />
+          ))}
+          <IconePessoaCheck className="fila-senha-voce" />
+          <span className="fila-senha-voce-texto">você</span>
         </div>
-        <div>
-          <p className="fila-senha-rotulo">Posição</p>
-          <p className="fila-senha-numero">{senha.posicao}º</p>
-        </div>
-      </div>
-      <p className="fila-senha-frente">{textoPessoasAFrente(senha.pessoasAFrente)}</p>
-      <p className="fila-senha-estimativa">{textoEstimativa(senha.estimativaMinutos)}</p>
-      <p className="fila-detalhe">
-        Senha de {formatarData(senha.data)}. {orientacao}
-      </p>
+        <p className="fila-senha-frente">{textoPessoasAFrente(senha.pessoasAFrente)}</p>
+        <p className="fila-senha-estimativa">{textoEstimativa(senha.estimativaMinutos)}</p>
+        <p className="fila-detalhe">
+          Senha de {formatarData(senha.data)}. {orientacao}
+        </p>
 
-      {podeCancelar(senha.status) && (
-        <div className="fila-cancelar">
-          {!confirmando && (
-            <button
-              type="button"
-              className="fila-botao-cancelar"
-              aria-label={'Cancelar a senha de ' + senha.servico}
-              onClick={onPedirCancelamento}
-            >
-              Cancelar senha
-            </button>
-          )}
-          {confirmando && (
-            <>
-              <p className="fila-confirmacao">Tem certeza? Você vai sair da fila de {senha.servico}.</p>
-              <div className="fila-confirmacao-botoes">
-                <button
-                  type="button"
-                  className="fila-botao-cancelar fila-botao-confirmar-cancelamento"
-                  disabled={cancelando}
-                  onClick={onConfirmarCancelamento}
-                >
-                  {textoConfirmar}
-                </button>
-                <button type="button" className="fila-botao-secundario" disabled={cancelando} onClick={onDesistir}>
-                  Não, manter a senha
-                </button>
-              </div>
-            </>
-          )}
-        </div>
-      )}
+        {podeCancelar(senha.status) && (
+          <div className="fila-cancelar">
+            {!confirmando && (
+              <button
+                type="button"
+                className="fila-botao-cancelar"
+                aria-label={'Cancelar a senha de ' + senha.servico}
+                onClick={onPedirCancelamento}
+              >
+                Cancelar senha
+              </button>
+            )}
+            {confirmando && (
+              <>
+                <p className="fila-confirmacao">Tem certeza? Você vai sair da fila de {senha.servico}.</p>
+                <div className="fila-confirmacao-botoes">
+                  <button
+                    type="button"
+                    className="fila-botao-cancelar fila-botao-confirmar-cancelamento"
+                    disabled={cancelando}
+                    onClick={onConfirmarCancelamento}
+                  >
+                    {textoConfirmar}
+                  </button>
+                  <button type="button" className="fila-botao-secundario" disabled={cancelando} onClick={onDesistir}>
+                    Não, manter a senha
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+      </div>
     </section>
   )
 }

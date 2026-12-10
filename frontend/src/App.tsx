@@ -38,7 +38,7 @@ export default function App() {
   if (location.pathname.startsWith('/recepcao') || location.pathname.startsWith('/gestor')) {
     mostrarMenu = false
   }
-  if (location.pathname === '/profissional') {
+  if (location.pathname === '/profissional' || location.pathname === '/paciente') {
     mostrarMenu = false
   }
 
