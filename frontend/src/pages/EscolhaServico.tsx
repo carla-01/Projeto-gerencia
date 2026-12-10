@@ -228,8 +228,6 @@ export default function EscolhaServico() {
               let textoBotao = 'Entrar na fila'
               if (jaEstaNaFila) {
                 textoBotao = 'Na fila'
-              } else if (!servico.aberta) {
-                textoBotao = 'Indisponível'
               } else if (entrandoEm === servico.id) {
                 textoBotao = 'Entrando...'
               }

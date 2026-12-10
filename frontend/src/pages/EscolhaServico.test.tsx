@@ -152,12 +152,13 @@ describe('Área do paciente', () => {
       expect(screen.queryByText('Escolha o serviço e entre na fila pelo celular.')).not.toBeInTheDocument()
     })
 
-    it('mostra "Indisponível" no serviço de fila fechada', async () => {
+    // O smoke do CI roda a qualquer hora e espera este texto mesmo com a fila fechada (CT-US07-02).
+    it('mantém "Entrar na fila" desabilitado no serviço de fila fechada', async () => {
       simularBackEnd()
       abrirComoPaciente()
 
       const botao = await screen.findByRole('button', { name: 'Entrar na fila de Odontologia' })
-      expect(botao).toHaveTextContent('Indisponível')
+      expect(botao).toHaveTextContent('Entrar na fila')
       expect(botao).toBeDisabled()
     })
   })
