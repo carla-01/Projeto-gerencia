@@ -180,7 +180,7 @@ Feedback da Review e da QA
   entrada deste histórico.
 
 Mudanças no backlog e justificativa
-1. Bug do canal SSE mudo entra como primeiro item da Sprint 5.
+1. Bug do canal SSE mudo (SCRUM-200) entra como primeiro item da Sprint 5.
    Métrica: ressalva do driver SCRUM-61. A US17 é o centro da R3 e, numa
    rede móvel real, o paciente pode ficar sem saber que foi chamado.
    Correção proposta pela QA: considerar o canal caído quando passar um
@@ -203,7 +203,7 @@ Sprint 5 (15/12 a 22/12, encurtada pelo recesso)
 
   #  Chave     História / item                          Pts  Prioridade
   -  --------  ---------------------------------------  ---  ----------
-  1  (novo)    Bug: canal SSE mudo sem erro              -   Alta
+  1  SCRUM-200 Bug: canal SSE mudo sem erro              -   Alta
   2  SCRUM-53  [US-20] Auditoria de acessos              5   Alta
   3  SCRUM-18  [US-25] Gestor remove funcionário         3   Alta
   4  SCRUM-52  [US-12] Remover faltosos                  3   Média
