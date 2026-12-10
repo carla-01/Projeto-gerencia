@@ -5,7 +5,7 @@ Disciplina: Gerência de Projetos
 Release vigente: R3 – Tempo real e Qualidade (01/12 a 22/12/2026).
 Responsável: Mirelle Casimiro Silvino (Product Owner da R3).
 Versão inicial: 19/10/2026, por Adrielly Carla Ferreira de Melo (PO da R1).
-Última atualização: 01/12/2026, confirmação da ordem na Planning da Sprint 4.
+Última atualização: 10/12/2026, repriorização após a Review da Sprint 4 (SCRUM-180).
 
 #  Critério                 Justificativa
 -  -----------------------  ------------------------------------------------------------
@@ -135,6 +135,101 @@ Responsável: Mirelle Casimiro Silvino (PO da R3)
   antes do fim da R3 pela obrigação legal (LGPD, RSK02).
 - R3: 6 histórias, 29 pontos. Plano em docs/po/plano-da-release-3.txt.
 
+10/12/2026 - Repriorização após a Review da Sprint 4 (SCRUM-180)
+Responsável: Mirelle Casimiro Silvino (PO da R3)
+
+Métricas da Sprint 4
+- Sprint Goal: o paciente acompanha a posição e a estimativa de espera em
+  tempo real, e o profissional registra uma observação ao finalizar o
+  atendimento. Atingido (18 de 18 pontos).
+- Aceite da PO registrado em cada história, com os critérios de aceite e
+  os PRs como evidência: SCRUM-49 (US15, PRs #85, #88 e #89), SCRUM-50
+  (US16, PRs #90, #92, #97 e #98) e SCRUM-51 (US17, PRs #86, #87, #94 e
+  #95). Nenhuma história voltou ao backlog.
+- Velocidades: Sprint 1 = 21, Sprint 2 = 15, Sprint 3 = 19 e Sprint 4 = 18
+  (média 18,25). Com folga de 20% (RSK07), a capacidade de uma sprint
+  inteira fica em cerca de 15 pontos.
+- Bugs da R2: SCRUM-176 (PR #91), SCRUM-177 (PR #102) e SCRUM-178 (PR #96)
+  corrigidos e integrados. A SCRUM-198 descreve o mesmo defeito da
+  SCRUM-177 e é fechada como duplicada.
+- Drivers da US17:
+  SCRUM-61 (DA-DIS-I1-01, queda do canal): ATENDEU. Posição no máximo
+  14,5 s desatualizada (meta 15 s) e SSE de volta em 7,5 s (meta 30 s).
+  Resultado em docs/devops/queda/resultado-queda-sse-2026-12-09.txt (PR #103).
+  SCRUM-60 (DA-DES-I1-01, 200 conexões SSE): ATENDEU. 200 de 200
+  pacientes receberam a nova posição, com p95 de 71,51 ms (meta 5 s).
+  Script em docs/qa/carga/TempoRealSse.java (PR #100, revisado e
+  integrado). O teste rodou no mesmo computador do back-end, sem a rede
+  da UBS (RSK06).
+- Entregas de DevOps da R3 concluídas: cobertura de testes (JaCoCo) e
+  análise estática (SpotBugs) no CI (SCRUM-181, PR #93) e refatoração do
+  front-end (SCRUM-185, PR #84).
+- Trabalho fora do plano: a SCRUM-199 (redesign da área do paciente, PR
+  #101) entrou durante a sprint como tarefa de front-end, sem pontos e sem
+  mudar o Sprint Goal. Ela não entra no cálculo da velocidade.
+
+Feedback da Review e da QA
+- Ressalva da QA no driver SCRUM-61: se o canal SSE fica mudo sem dar
+  erro, a tela não percebe a queda. O paciente foi chamado e, depois de
+  mais de 60 s, a tela ainda mostrava "Posição 1º". Vira um bug novo,
+  ligado à US17 e ao RSK06 (internet instável na UBS).
+- Observação no PR da SCRUM-177: quando o profissional chama alguém, a
+  "Fila do dia" da recepção só muda ao recarregar a página.
+- O feedback da professora e do time na Review de 10/12 fica na ata da
+  Review (SCRUM-182). Se mudar alguma prioridade, entra numa nova
+  entrada deste histórico.
+
+Mudanças no backlog e justificativa
+1. Bug do canal SSE mudo entra como primeiro item da Sprint 5.
+   Métrica: ressalva do driver SCRUM-61. A US17 é o centro da R3 e, numa
+   rede móvel real, o paciente pode ficar sem saber que foi chamado.
+   Correção proposta pela QA: considerar o canal caído quando passar um
+   tempo sem receber o heartbeat do back-end. Bugs não recebem pontos.
+2. Ordem da Sprint 5 muda para US20, US25 e US12 (antes US12, US20 e
+   US25). A US20 (prioridade Alta) segue o critério 2, obrigação legal
+   (LGPD, RSK02). A US25 (Alta) também protege dados de pacientes, porque
+   tira o acesso de quem saiu da UBS. A US12 (Média) é eficiência da fila
+   e fica por último; se a capacidade apertar, é ela que sai.
+3. A atualização da "Fila do dia" quando o profissional chama alguém entra
+   no refinamento da US12, que mexe no mesmo painel da recepção. Se o
+   esforço passar de 3 pontos, a equipe reestima na Planning de 15/12.
+4. Pontos das histórias sem mudança.
+
+Sprint 5 (15/12 a 22/12, encurtada pelo recesso)
+- Capacidade: a Sprint 5 tem 8 dias contra 10 da Sprint 4, então a
+  capacidade proporcional fica em cerca de 12 pontos. Os 11 pontos
+  planejados cabem e deixam folga para o bug do canal mudo, a regressão
+  final e as release notes da v0.3.0.
+
+  #  Chave     História / item                          Pts  Prioridade
+  -  --------  ---------------------------------------  ---  ----------
+  1  (novo)    Bug: canal SSE mudo sem erro              -   Alta
+  2  SCRUM-53  [US-20] Auditoria de acessos              5   Alta
+  3  SCRUM-18  [US-25] Gestor remove funcionário         3   Alta
+  4  SCRUM-52  [US-12] Remover faltosos                  3   Média
+                                                Total:  11
+
+- Refinamento (DoR): as três histórias têm formato, critérios em Gherkin,
+  pontos e prioridade, e estão em "Pronto para a sprint". Dependências
+  identificadas:
+  US20: usa o registro de acesso negado da US02 (SCRUM-124) e precisa
+  passar a registrar também os acessos permitidos a dados de pacientes.
+  Só o gestor consulta (US03).
+  US25: depende do cadastro de funcionários da US03 (SCRUM-15) e do
+  controle de acesso por JWT da US02. O token do funcionário removido
+  precisa parar de valer.
+  US12: depende da chamada da US13 e do status CHAMADA corrigido na
+  SCRUM-178. A contagem de faltas nos indicadores fica para a US19 (R4);
+  na R3 a falta só é registrada.
+- Responsáveis e Sprint Goal definidos na Planning de 15/12. A regra da
+  retrospectiva da Sprint 3 continua: quem acumula PO e DevOps pega no
+  máximo uma história.
+- A melhoria da US06 (informar o próximo horário de abertura) continua no
+  backlog, para a R4. As histórias da R4 seguem a ordem da tabela, e a
+  US24 continua fora do MVP (RSK01).
+- R3: 6 histórias, 29 pontos (18 entregues na Sprint 4 e 11 planejados
+  para a Sprint 5).
+
 ----------------------------------------------------------------
 #   Chave     História                                 Pts  Release  Sprint  Justificativa
 --  --------  ---------------------------------------  ---  -------  ------  --------------------------------
@@ -154,9 +249,9 @@ Responsável: Mirelle Casimiro Silvino (PO da R3)
 14  SCRUM-49  [US-15] Registrar observação curta       2    R3       4       Apoio ao profissional
 15  SCRUM-50  [US-16] Estimativa de espera             8    R3       4       Valor para o paciente (RSK04)
 16  SCRUM-51  [US-17] Fila em tempo real               8    R3       4       Valor para o paciente
-17  SCRUM-52  [US-12] Remover faltosos                 3    R3       5       Eficiência da fila
-18  SCRUM-53  [US-20] Auditoria de acessos             5    R3       5       LGPD (RSK02)
-19  SCRUM-18  [US-25] Gestor remove funcionário        3    R3       5       Segurança de acesso
+17  SCRUM-53  [US-20] Auditoria de acessos             5    R3       5       LGPD (RSK02)
+18  SCRUM-18  [US-25] Gestor remove funcionário        3    R3       5       Segurança de acesso
+19  SCRUM-52  [US-12] Remover faltosos                 3    R3       5       Eficiência da fila
 20  SCRUM-54  [US-18] Relatório de tempo de espera     5    R4       6       Gestão
 21  SCRUM-55  [US-19] Volume por horário e faltas      5    R4       6       Gestão
 22  SCRUM-56  [US-21] Excluir meus dados               3    R4       6       LGPD
