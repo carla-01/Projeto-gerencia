@@ -76,11 +76,13 @@ O SCRUM-178 é feito junto com a US17, que publica as mudanças de status da sen
 SSE.
 
 Drivers Arquiteturais 1, sem pontos, ligados à US17 (se a US17 sair da sprint, os dois
-saem junto). A QA acompanha a verificação dos dois.
+saem junto). A QA acompanha a verificação do SCRUM-60.
 - SCRUM-60 DA-DES-I1-01 Posição da fila em tempo real (Adrielly, PR revisado pela
   Mirelle): 200 pacientes conectados por SSE; nova posição em até 5 s para 95% (p95).
-- SCRUM-61 DA-DIS-I1-01 Queda do canal em tempo real (Adrielly, PR revisado pela Maria
-  Eduarda): posição no máximo 15 s desatualizada e reconexão do SSE em até 30 s.
+- SCRUM-61 DA-DIS-I1-01 Queda do canal em tempo real (Maria Eduarda, PR revisado pela
+  Mirelle): posição no máximo 15 s desatualizada e reconexão do SSE em até 30 s.
+Os dois drivers eram da Adrielly no plano da R3; na Planning o SCRUM-61 passou para a
+QA (Maria Eduarda).
 
 ----------------------------------------------------------------
 5. DEPENDÊNCIAS IDENTIFICADAS

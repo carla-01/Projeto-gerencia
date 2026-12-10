@@ -1,0 +1,42 @@
+REGISTRO DE IMPEDIMENTOS - SPRINT 4 (RELEASE 3)
+FilaSUS · Gerência de Projetos (UEPB, 2026.2) · Scrum Master
+Responsável: Adrielly Carla Ferreira de Melo (Scrum Master da R3)
+
+Todo impedimento citado em daily, no grupo ou nos comentários do Jira entra aqui no
+mesmo dia e recebe o sinalizador (flag) no card do Jira enquanto estiver aberto.
+Status: Aberto, Em tratamento ou Resolvido.
+A numeração continua a da R2 (próximo número: IMP-07).
+
+----------------------------------------------------------------
+REGISTRO
+----------------------------------------------------------------
+Nenhum impedimento registrado na Sprint 4. Nenhum card da sprint recebeu flag no Jira
+entre 01/12 e 10/12.
+
+----------------------------------------------------------------
+PONTOS DE ATENÇÃO (não bloquearam o trabalho)
+----------------------------------------------------------------
+Atrasos que não chegaram a travar ninguém. Ficam registrados para a Retrospectiva.
+
+- Revisão acima de 24 horas (ação SCRUM-197): os PRs #83, #84 e #85 (abertos em 01/12
+  e 02/12) tiveram a primeira revisão em 04/12, de 47 a 72 horas depois; os PRs #93,
+  #94 e #95 (abertos em 07/12 e 08/12) foram revisados em 09/12, de 29 a 42 horas
+  depois. Os outros 15 PRs da sprint foram revisados em menos de 24 horas.
+- Primeira subtarefa fora do prazo: os PRs da primeira subtarefa da US17 (PR #86) e da
+  US16 (PR #90) foram abertos depois de 03/12 (ação da Retro da Sprint 3; conferência
+  na daily de 07/12).
+- Início tardio da US16: o primeiro commit da história é de 07/12 às 21h46; a US16
+  entrou na develop entre 07/12 e 09/12 (PRs #90, #92, #97 e #98).
+- Bug SCRUM-177 e drivers SCRUM-60 e SCRUM-61 integrados só na noite de 09/12, véspera
+  da Review (PRs #100, #102 e #103).
+- CI vermelha em branches, corrigida antes do merge: execução #348 (SCRUM-192, 06/12) e
+  #408, #409 e #411 (SCRUM-199, 09/12). A develop não teve falha.
+
+----------------------------------------------------------------
+RESUMO DA SPRINT 4
+----------------------------------------------------------------
+Impedimentos registrados: 0
+Cards sinalizados com flag no Jira: 0
+Impedimentos abertos da R3: nenhum
+Ponto levado para a Retro: o burndown ficou em 18 pontos até a noite de 09/12, e 11
+dos 21 PRs da sprint entraram em 09/12 (RSK07 pela quarta sprint seguida).
