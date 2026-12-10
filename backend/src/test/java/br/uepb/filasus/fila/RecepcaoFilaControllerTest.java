@@ -221,6 +221,43 @@ class RecepcaoFilaControllerTest {
             .andExpect(jsonPath("$.mensagem").value("Escolha o serviço"));
     }
 
+    private ResultActions verFilaDoDia() throws Exception {
+        return mockMvc.perform(get("/api/recepcao/fila")
+            .header("Authorization", "Bearer " + jwtService.gerarToken(recepcionista)));
+    }
+
+    /** SCRUM-177: a fila do dia vinha sempre vazia. */
+    @Test
+    void filaDoDiaMostraAsSenhasQueEsperamNaOrdemDeChegada() throws Exception {
+        configurarFila(17, 40);
+        colocarNaFila(recepcionista, corpo(paciente.getId(), clinico.getId()));
+        colocarNaFila(recepcionista, corpo(outroPaciente.getId(), clinico.getId()));
+
+        verFilaDoDia()
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.fila.length()").value(2))
+            .andExpect(jsonPath("$.fila[0].numero").value(1))
+            .andExpect(jsonPath("$.fila[0].servico").value("Clínico"))
+            .andExpect(jsonPath("$.fila[0].nomePaciente").value("Paciente Sem Login"))
+            .andExpect(jsonPath("$.fila[0].status").value("AGUARDANDO"))
+            .andExpect(jsonPath("$.fila[0].prioridade").value("NENHUMA"))
+            .andExpect(jsonPath("$.fila[0].cpf").doesNotExist())
+            .andExpect(jsonPath("$.fila[1].numero").value(2));
+    }
+
+    @Test
+    void filaDoDiaNaoMostraQuemSaiuDaFila() throws Exception {
+        configurarFila(17, 40);
+        colocarNaFila(recepcionista, corpo(paciente.getId(), clinico.getId()));
+        Senha senha = senhaRepository.findAll().get(0);
+        senha.setStatus(StatusSenha.CANCELADA);
+        senhaRepository.save(senha);
+
+        verFilaDoDia()
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.fila").isEmpty());
+    }
+
     @Test
     void outroPerfilNaoColocaNaFila() throws Exception {
         configurarFila(17, 40);
