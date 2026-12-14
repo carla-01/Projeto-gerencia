@@ -153,6 +153,7 @@ CREATE TABLE senha (
     checkin_em          TIMESTAMPTZ,
     chamada_em          TIMESTAMPTZ,
     chamada_por         BIGINT,                 -- profissional que chamou (SCRUM-178)
+    quantidade_chamadas INTEGER NOT NULL DEFAULT 0, -- chamadas sem o paciente aparecer (US-12, SCRUM-215)
 
     CONSTRAINT fk_senha_servico        FOREIGN KEY (servico_id)     REFERENCES servico (id),
     CONSTRAINT fk_senha_paciente       FOREIGN KEY (paciente_id)    REFERENCES paciente (id),
@@ -160,6 +161,8 @@ CREATE TABLE senha (
     CONSTRAINT fk_senha_chamada_por    FOREIGN KEY (chamada_por)    REFERENCES usuario (id),
     CONSTRAINT uk_senha_servico_dia_numero UNIQUE (servico_id, data_ref, numero),
     CONSTRAINT ck_senha_numero CHECK (numero > 0),
+    -- Com 3 chamadas a recepção pode marcar a falta (US-12).
+    CONSTRAINT ck_senha_quantidade_chamadas CHECK (quantidade_chamadas BETWEEN 0 AND 3),
     CONSTRAINT ck_senha_status
         CHECK (status IN ('AGUARDANDO', 'PRESENTE', 'CHAMADA', 'EM_ATENDIMENTO',
                           'ATENDIDA', 'CANCELADA', 'FALTOSO')),
