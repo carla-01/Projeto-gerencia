@@ -48,6 +48,8 @@ type CanalSimulado = {
   fechar: () => void
   /** A rede cai no meio do canal. */
   cair: () => void
+  /** O heartbeat do back-end (comentário ":ping"), que mostra que o canal está vivo. */
+  ping: () => void
 }
 
 function criarCanal(): CanalSimulado {
@@ -63,6 +65,7 @@ function criarCanal(): CanalSimulado {
     enviar: (senha) => controlador?.enqueue(codificador.encode('event:posicao\ndata:' + JSON.stringify(senha) + '\n\n')),
     fechar: () => controlador?.close(),
     cair: () => controlador?.error(new TypeError('conexão perdida')),
+    ping: () => controlador?.enqueue(codificador.encode(':ping\n\n')),
   }
 }
 
@@ -576,6 +579,48 @@ describe('Área do paciente', () => {
       expect(screen.queryByText('Você é o próximo da fila')).not.toBeInTheDocument()
       await act(() => vi.advanceTimersByTimeAsync(1000))
       expect(await screen.findByText('Você é o próximo da fila')).toBeInTheDocument()
+    })
+
+    // CT-US17-03 - Canal em tempo real mudo (SCRUM-200)
+    // Dado que estou acompanhando a fila e o canal para de enviar dados, sem fechar a conexão
+    // Quando passam 30 segundos sem nenhum evento nem heartbeat
+    // Então a tela mostra "Atualização mais lenta", consulta a posição a cada 15 segundos e tenta reconectar
+    it('CT-US17-03: com o canal mudo por 30 s, avisa, consulta a cada 15 s e mostra a chamada', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      const canal = criarCanal()
+      const fetch = await abrirComCanal(canal, [
+        { status: 200, corpo: [SENHA_CLINICO] },
+        { status: 200, corpo: [{ ...SENHA_CLINICO, status: 'CHAMADA', posicao: 0, pessoasAFrente: 0 }] },
+      ])
+
+      // O canal continua aberto, mas não manda mais nada.
+      await act(() => vi.advanceTimersByTimeAsync(29000))
+      expect(screen.queryByText('Atualização mais lenta')).not.toBeInTheDocument()
+      await act(() => vi.advanceTimersByTimeAsync(1000))
+      expect(await screen.findByText('Atualização mais lenta')).toBeInTheDocument()
+
+      // Tenta reconectar em 10 s e consulta a posição em 15 s.
+      await act(() => vi.advanceTimersByTimeAsync(10000))
+      const aberturas = fetch.mock.calls.filter(([url]) => url === '/api/paciente/senhas/9/eventos')
+      expect(aberturas).toHaveLength(2)
+      await act(() => vi.advanceTimersByTimeAsync(5000))
+      expect(await screen.findByRole('heading', { name: 'Você foi chamado' })).toBeInTheDocument()
+    })
+
+    it('o heartbeat mantém o canal vivo, sem aviso e sem consulta', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      const canal = criarCanal()
+      const fetch = await abrirComCanal(canal)
+
+      // O back-end manda o heartbeat a cada 20 s.
+      for (let passo = 0; passo < 3; passo++) {
+        await act(() => vi.advanceTimersByTimeAsync(20000))
+        await act(async () => canal.ping())
+      }
+
+      expect(screen.queryByText('Atualização mais lenta')).not.toBeInTheDocument()
+      const consultas = fetch.mock.calls.filter(([url, opcoes]) => url === '/api/paciente/senhas' && !opcoes?.method)
+      expect(consultas).toHaveLength(1)
     })
 
     // Revisão do PR: cada senha tem o seu canal, e um pode cair enquanto o outro segue no ar.

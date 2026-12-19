@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { lerEventos } from './sse'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { CanalMudoError, lerEventos } from './sse'
 import type { EventoSse } from './sse'
 
 /** Leitor do canal SSE (US17 - SCRUM-193): o texto chega em pedaços, como pela rede. */
@@ -54,5 +54,52 @@ describe('lerEventos', () => {
     const eventos = await ler(['event:posicao\ndata:{"posicao":1}'])
 
     expect(eventos).toEqual([])
+  })
+})
+
+/** Canal mudo (SCRUM-200): a conexão fica aberta, mas nada chega. */
+describe('lerEventos com tempo máximo sem dados', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  function canalAberto() {
+    let controlador: ReadableStreamDefaultController<Uint8Array> | undefined
+    const corpo = new ReadableStream<Uint8Array>({
+      start(c) {
+        controlador = c
+      },
+    })
+    const enviar = (texto: string) => controlador?.enqueue(new TextEncoder().encode(texto))
+    return { corpo, enviar }
+  }
+
+  it('falha com CanalMudoError quando nada chega no prazo', async () => {
+    vi.useFakeTimers()
+    const { corpo } = canalAberto()
+
+    const leitura = lerEventos(corpo, () => {}, 30000)
+    const resultado = expect(leitura).rejects.toBeInstanceOf(CanalMudoError)
+    await vi.advanceTimersByTimeAsync(30000)
+
+    await resultado
+  })
+
+  it('o heartbeat reinicia o prazo, e o silêncio depois dele derruba o canal', async () => {
+    vi.useFakeTimers()
+    const { corpo, enviar } = canalAberto()
+    let falhou = false
+
+    const leitura = lerEventos(corpo, () => {}, 30000).catch((e) => {
+      falhou = e instanceof CanalMudoError
+    })
+    await vi.advanceTimersByTimeAsync(20000)
+    enviar(':ping\n\n')
+    await vi.advanceTimersByTimeAsync(20000)
+    expect(falhou).toBe(false)
+
+    await vi.advanceTimersByTimeAsync(10000)
+    await leitura
+    expect(falhou).toBe(true)
   })
 })
