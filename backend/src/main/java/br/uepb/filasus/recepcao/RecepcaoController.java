@@ -3,6 +3,7 @@ package br.uepb.filasus.recepcao;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 import org.springframework.data.domain.Sort;
@@ -38,6 +39,10 @@ public class RecepcaoController {
      * Fila do dia no painel da recepção (US02 - SCRUM-38, bug SCRUM-177): as senhas de hoje que ainda
      * esperam ser chamadas, por serviço em ordem alfabética e, dentro dele, na ordem de atendimento.
      * O CPF não vai na resposta: a tela só precisa do número e do nome.
+     *
+     * Desde a US12 (SCRUM-216) a lista também traz, no começo de cada serviço, as senhas chamadas
+     * que o paciente ainda não atendeu, com quantas vezes foram chamadas: com 3 chamadas a recepção
+     * registra a falta.
      */
     @GetMapping("/fila")
     @Transactional(readOnly = true)
@@ -45,9 +50,16 @@ public class RecepcaoController {
         LocalDate hoje = LocalDate.now(clock);
         List<ItemFila> fila = new ArrayList<>();
         for (Servico servico : servicoRepository.findAll(Sort.by("nome"))) {
+            List<Senha> chamadas = senhaRepository.findByServicoAndDataRefAndStatusIn(
+                servico, hoje, List.of(StatusSenha.CHAMADA)).stream()
+                .sorted(Comparator.comparing(Senha::getChamadaEm, Comparator.nullsLast(Comparator.naturalOrder()))
+                    .thenComparing(Senha::getNumero))
+                .toList();
+            for (Senha senha : chamadas) {
+                fila.add(new ItemFila(senha));
+            }
             for (Senha senha : senhaRepository.filaDoDia(servico, hoje)) {
-                fila.add(new ItemFila(senha.getId(), senha.getNumero(), servico.getNome(),
-                    senha.getPaciente().getNome(), senha.getStatus(), senha.getPrioridadeAplicada()));
+                fila.add(new ItemFila(senha));
             }
         }
         return ResponseEntity.ok(new FilaRecepcaoResponse(autenticacao.getName(), fila));
@@ -56,7 +68,13 @@ public class RecepcaoController {
     public record FilaRecepcaoResponse(String usuarioId, List<ItemFila> fila) {
     }
 
+    /** quantidadeChamadas: 0 para quem ainda espera; de 1 a 3 para quem foi chamado (US12). */
     public record ItemFila(Long senhaId, int numero, String servico, String nomePaciente, StatusSenha status,
-                           Prioridade prioridade) {
+                           Prioridade prioridade, int quantidadeChamadas) {
+
+        ItemFila(Senha senha) {
+            this(senha.getId(), senha.getNumero(), senha.getServico().getNome(), senha.getPaciente().getNome(),
+                senha.getStatus(), senha.getPrioridadeAplicada(), senha.getQuantidadeChamadas());
+        }
     }
 }
