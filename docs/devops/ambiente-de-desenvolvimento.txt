@@ -31,6 +31,7 @@ Rode na ordem, da raiz do repositório (ou abra cada um no Query Tool do pgAdmin
     psql -U filasus -d filasus -f docs/devops/banco/03-dados-iniciais.sql
     psql -U filasus -d filasus -f docs/devops/banco/04-observacao-atendimento.sql
     psql -U filasus -d filasus -f docs/devops/banco/05-quem-chamou-a-senha.sql
+    psql -U filasus -d filasus -f docs/devops/banco/06-contagem-de-chamadas.sql
 
 - 01: cria o usuário filasus e o banco filasus (fuso America/Fortaleza).
 - 02: cria as 10 tabelas, chaves, restrições e índices.
@@ -40,8 +41,11 @@ Rode na ordem, da raiz do repositório (ou abra cada um no Query Tool do pgAdmin
 - 05: grava na senha quem a chamou (chamada_por, SCRUM-178), para a tela do
   profissional recuperar o paciente chamado em outro computador. Só muda
   bancos criados antes da SCRUM-178; pode rodar mais de uma vez.
+- 06: conta as chamadas de cada senha (quantidade_chamadas, SCRUM-215), para
+  a recepção marcar a falta depois de 3 chamadas. Só muda bancos criados
+  antes da SCRUM-215; pode rodar mais de uma vez.
 
-Para recriar do zero: DROP DATABASE filasus; DROP USER filasus; e rodar os cinco.
+Para recriar do zero: DROP DATABASE filasus; DROP USER filasus; e rodar os seis.
 
 A estrutura oficial é a dos scripts. O Hibernate (ddl-auto=update) só
 completa o que faltar quando a API sobe.

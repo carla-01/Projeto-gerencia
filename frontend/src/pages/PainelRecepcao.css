@@ -1,5 +1,11 @@
 /* O main global tem 720px e centraliza; o painel usa a largura das telas da recepção. */
 .painel-recepcao {
+  /* Mesmas cores do check-in (CheckIn.css), usadas no "Registrar falta" (US12). */
+  --azul-borda: #c7cdf5;
+  --texto-fraco: #8a91a5;
+  --vermelho: #b42318;
+  --vermelho-fundo: #fef3f2;
+  --vermelho-borda: #fecdca;
   max-width: 880px;
   margin: 0;
   padding: 0;
@@ -89,4 +95,49 @@
 .painel-recepcao-selos .painel-recepcao-prioridade {
   color: #13238f;
   background: #e4e8fb;
+}
+
+/* ---------- Registrar falta (US12) ---------- */
+
+.painel-recepcao-selos .painel-recepcao-chamado {
+  color: #8a4b00;
+  background: #fff1dc;
+}
+
+.painel-recepcao-falta {
+  min-height: 36px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--vermelho);
+  background: #ffffff;
+  border: 1px solid var(--vermelho-borda);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.painel-recepcao-falta:hover:not(:disabled) {
+  background: var(--vermelho-fundo);
+}
+
+.painel-recepcao-falta:focus-visible {
+  outline: 3px solid var(--azul-borda);
+  outline-offset: 2px;
+}
+
+.painel-recepcao-falta:disabled {
+  color: var(--texto-fraco);
+  border-color: #eceef4;
+  cursor: default;
+}
+
+.painel-recepcao-fila .painel-recepcao-aviso {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  font-weight: 600;
+  color: var(--vermelho);
+  background: var(--vermelho-fundo);
+  border: 1px solid var(--vermelho-borda);
+  border-radius: 10px;
 }
