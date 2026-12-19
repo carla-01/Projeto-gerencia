@@ -32,7 +32,7 @@ export class ErroApi extends Error {
 
 export type OpcoesRequisicao = {
   /** Sem método, o fetch faz um GET. */
-  metodo?: 'GET' | 'POST' | 'PUT'
+  metodo?: 'GET' | 'POST' | 'PUT' | 'DELETE'
   /** Enviado como JSON. */
   corpo?: unknown
   /**
