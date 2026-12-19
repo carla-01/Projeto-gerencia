@@ -81,3 +81,57 @@
 .gestor-funcionarios-tabela tbody tr:last-child td {
   border-bottom: 0;
 }
+
+/* ---------- Remover o acesso (US25 - SCRUM-219) ---------- */
+
+.gestor-funcionarios-acoes {
+  white-space: nowrap;
+}
+
+.gestor-funcionarios-acoes [role='group'] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  white-space: normal;
+}
+
+.gestor-funcionarios-confirmacao {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 14px;
+}
+
+.gestor-funcionarios-remover,
+.gestor-funcionarios-desistir {
+  min-height: 36px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  background: #ffffff;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.gestor-funcionarios-remover {
+  color: var(--vermelho);
+  border: 1px solid #fecdca;
+}
+
+.gestor-funcionarios-confirmar {
+  color: #ffffff;
+  background: var(--vermelho);
+  border-color: var(--vermelho);
+}
+
+.gestor-funcionarios-desistir {
+  color: var(--texto-suave);
+  border: 1px solid #c3c8d6;
+}
+
+.gestor-funcionarios-remover:disabled,
+.gestor-funcionarios-desistir:disabled {
+  cursor: default;
+  opacity: 0.6;
+}

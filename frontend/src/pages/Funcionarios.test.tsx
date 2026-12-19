@@ -8,21 +8,27 @@ import {
   cadastrarFuncionario,
   listarFuncionarios,
   listarSetores,
+  removerFuncionario,
 } from '../services/funcionarios'
 import type { Funcionario } from '../services/funcionarios'
 
-/** US03 - Gestor cadastra funcionários (SCRUM-152), pela tela. Dados fictícios; a API é simulada. */
+/**
+ * US03 - Gestor cadastra funcionários (SCRUM-152) e US25 - Gestor remove funcionário
+ * (SCRUM-219), pela tela. Dados fictícios; a API é simulada.
+ */
 
 vi.mock('../services/funcionarios', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../services/funcionarios')>()),
   cadastrarFuncionario: vi.fn(),
   listarFuncionarios: vi.fn(),
   listarSetores: vi.fn(),
+  removerFuncionario: vi.fn(),
 }))
 
 const cadastrarMock = vi.mocked(cadastrarFuncionario)
 const listarFuncionariosMock = vi.mocked(listarFuncionarios)
 const listarSetoresMock = vi.mocked(listarSetores)
+const removerMock = vi.mocked(removerFuncionario)
 
 const ENFERMEIRA: Funcionario = {
   id: 7,
@@ -216,5 +222,71 @@ describe('US03 - Funcionários do gestor', () => {
 
     expect(screen.getByRole('heading', { name: 'Acesso não permitido' })).toBeInTheDocument()
     expect(listarFuncionariosMock).not.toHaveBeenCalled()
+  })
+})
+
+describe('US25 - Gestor remove funcionário', () => {
+  const GESTORA: Funcionario = {
+    id: 1, nome: 'Gestora Fictícia', email: 'gestora@exemplo.test', perfil: 'GESTOR', ativo: true, setorId: null, setor: null,
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    localStorage.clear()
+    listarSetoresMock.mockResolvedValue([])
+    listarFuncionariosMock.mockResolvedValue([GESTORA, ENFERMEIRA])
+  })
+
+  // CT-US25-01 - Remoção com sucesso
+  // Dado que estou logado como gestor e o funcionário está ativo
+  // Quando removo o funcionário e confirmo
+  // Então ele perde o acesso e sai da lista de usuários ativos
+  it('CT-US25-01: pede confirmação, remove e tira o funcionário da lista', async () => {
+    removerMock.mockResolvedValue()
+    abrirTela()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Remover Enfermeira Fictícia' }))
+    expect(screen.getByText('Remover o acesso de Enfermeira Fictícia?')).toBeInTheDocument()
+    expect(removerMock).not.toHaveBeenCalled()
+
+    listarFuncionariosMock.mockResolvedValue([GESTORA])
+    fireEvent.click(screen.getByRole('button', { name: 'Sim, remover' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Enfermeira Fictícia foi removido(a) e não tem mais acesso ao sistema.')
+    expect(removerMock).toHaveBeenCalledWith(7)
+    await waitFor(() => {
+      expect(screen.queryByRole('cell', { name: 'enfermeira@exemplo.test' })).not.toBeInTheDocument()
+    })
+    expect(screen.getByRole('cell', { name: 'Gestora Fictícia' })).toBeInTheDocument()
+  })
+
+  it('desistir da remoção não chama a API', async () => {
+    abrirTela()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Remover Enfermeira Fictícia' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Não' }))
+
+    expect(removerMock).not.toHaveBeenCalled()
+    expect(screen.queryByText('Remover o acesso de Enfermeira Fictícia?')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Remover Enfermeira Fictícia' })).toBeInTheDocument()
+  })
+
+  // CT-US25-02 - Remover o próprio acesso
+  // Dado que estou logado como gestor
+  // Quando tento remover o meu próprio usuário
+  // Então vejo "Você não pode remover o seu próprio acesso" e nada é alterado
+  it('CT-US25-02: mostra "Você não pode remover o seu próprio acesso" e a lista não muda', async () => {
+    removerMock.mockRejectedValue(new ErroFuncionario('Você não pode remover o seu próprio acesso'))
+    abrirTela()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Remover Gestora Fictícia' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sim, remover' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Você não pode remover o seu próprio acesso')
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(listarFuncionariosMock).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('cell', { name: 'Gestora Fictícia' })).toBeInTheDocument()
+    expect(screen.getByRole('cell', { name: 'Enfermeira Fictícia' })).toBeInTheDocument()
   })
 })
