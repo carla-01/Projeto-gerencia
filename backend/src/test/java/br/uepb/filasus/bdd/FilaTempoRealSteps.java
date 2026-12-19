@@ -157,6 +157,20 @@ public class FilaTempoRealSteps {
         assertThat(ultima.get("pessoasAFrente").asInt()).isEqualTo(pessoasAFrente);
     }
 
+    @Quando("passa o intervalo do heartbeat sem mudança na fila")
+    public void passaOIntervaloDoHeartbeat() {
+        // É o que o agendamento faz a cada 20 s (FilaTempoRealService.HEARTBEAT_MS).
+        filaTempoRealService.enviarHeartbeat();
+    }
+
+    @Entao("o canal em tempo real recebe o heartbeat, que mostra que a conexão está viva")
+    public void oCanalRecebeOHeartbeat() throws Exception {
+        // A tela do paciente conta o heartbeat como sinal de vida; 30 s sem nada é canal mudo (SCRUM-200).
+        assertThat(eventos()).contains(":ping");
+        assertThat(filaTempoRealService.conexoesAbertas(servico.getId())).isEqualTo(1);
+        assertThat(ultimoEvento().get("posicao").asInt()).isEqualTo(3);
+    }
+
     @Entao("o canal caído não recebe a posição nova")
     public void oCanalCaidoNaoRecebe() throws Exception {
         assertThat(eventos()).isEqualTo(eventosAteCair);

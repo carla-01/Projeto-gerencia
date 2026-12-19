@@ -13,6 +13,13 @@ import { lerEventos } from './sse'
 /** Nome do evento do canal em tempo real com a posição nova (FilaTempoRealService). */
 export const EVENTO_POSICAO = 'posicao'
 
+/**
+ * Tempo sem receber nada pelo canal (nem o heartbeat, que o back-end manda a cada 20 s) para a
+ * tela considerar o canal caído (SCRUM-200). Aí ela avisa "Atualização mais lenta", consulta a
+ * posição a cada 15 s e tenta reconectar, como numa queda com erro (SCRUM-194).
+ */
+export const TEMPO_MAXIMO_SEM_DADOS = 30000
+
 /** Serviço da tela de escolha. aberta = dentro do horário e com senhas disponíveis hoje. */
 export type ServicoDisponivel = {
   id: number
@@ -113,7 +120,8 @@ export async function cancelarSenha(senhaId: number): Promise<SenhaGerada> {
  * Cada evento "posicao" traz a senha com a posição nova, no mesmo formato do listarMinhasSenhas.
  *
  * A promessa termina quando o back-end fecha o canal (a senha saiu da fila ou o canal expirou)
- * e falha com ErroFila quando o canal não abre ou cai. sinal fecha o canal quando a tela sai.
+ * e falha com ErroFila quando o canal não abre, cai ou fica mudo por TEMPO_MAXIMO_SEM_DADOS
+ * (SCRUM-200). sinal fecha o canal quando a tela sai.
  */
 export async function acompanharSenha(senhaId: number, aoReceber: (senha: PosicaoNaFila) => void,
   sinal: AbortSignal): Promise<void> {
@@ -128,7 +136,7 @@ export async function acompanharSenha(senhaId: number, aoReceber: (senha: Posica
       if (evento.nome === EVENTO_POSICAO) {
         aoReceber(JSON.parse(evento.dados))
       }
-    })
+    }, TEMPO_MAXIMO_SEM_DADOS)
   } catch (e) {
     if (sinal.aborted) {
       throw e
