@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import br.uepb.filasus.auth.JwtService;
+import br.uepb.filasus.usuario.UsuarioRepository;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -20,9 +21,11 @@ import jakarta.servlet.http.HttpServletResponse;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
+    private final UsuarioRepository usuarioRepository;
 
-    public JwtAuthenticationFilter(JwtService jwtService) {
+    public JwtAuthenticationFilter(JwtService jwtService, UsuarioRepository usuarioRepository) {
         this.jwtService = jwtService;
+        this.usuarioRepository = usuarioRepository;
     }
 
     @Override
@@ -37,6 +40,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
             try {
                 JwtService.DadosAutenticacaoJwt dados = jwtService.validarEExtrairDados(token);
+                if (usuarioInativo(dados.usuarioId())) {
+                    throw new JwtException("Usuário inativo");
+                }
                 var authority = new SimpleGrantedAuthority("ROLE_" + dados.perfil().name());
                 var autenticacao = new UsernamePasswordAuthenticationToken(
                     dados.usuarioId(), null, List.of(authority));
@@ -47,5 +53,16 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    /**
+     * Funcionário removido pelo gestor (US25 - SCRUM-218): o token emitido antes da remoção
+     * deixa de valer. Só recusa quem está gravado como inativo.
+     */
+    private boolean usuarioInativo(String usuarioId) {
+        if (usuarioId == null || !usuarioId.matches("\\d+")) {
+            return false;
+        }
+        return usuarioRepository.existsByIdAndAtivoFalse(Long.valueOf(usuarioId));
     }
 }

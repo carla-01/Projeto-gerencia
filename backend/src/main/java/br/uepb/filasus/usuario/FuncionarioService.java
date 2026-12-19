@@ -84,12 +84,33 @@ public class FuncionarioService {
         return new FuncionarioResponse(funcionario);
     }
 
-    /** Lista de usuários da UBS (Cenário 1), em ordem de nome. */
+    /** Lista de usuários ativos da UBS (Cenário 1), em ordem de nome. */
     @Transactional(readOnly = true)
     public List<FuncionarioResponse> listar() {
-        return usuarioRepository.findByPerfilInOrderByNomeAsc(PERFIS_DA_EQUIPE).stream()
+        return usuarioRepository.findByPerfilInAndAtivoTrueOrderByNomeAsc(PERFIS_DA_EQUIPE).stream()
             .map(FuncionarioResponse::new)
             .toList();
+    }
+
+    /**
+     * Remove o acesso do funcionário (US25 - SCRUM-218) sem apagar o registro: ele fica inativo,
+     * não entra mais (AuthService), o token dele deixa de valer (JwtAuthenticationFilter) e ele
+     * sai da lista. Os atendimentos continuam ligados a ele. Remover de novo não muda nada.
+     */
+    @Transactional
+    public void remover(Long funcionarioId, Long gestorId) {
+        if (funcionarioId.equals(gestorId)) {
+            throw new RemoverProprioAcessoException();
+        }
+        Usuario funcionario = usuarioRepository.findById(funcionarioId)
+            .filter(usuario -> PERFIS_PERMITIDOS.contains(usuario.getPerfil()))
+            .orElseThrow(FuncionarioNaoEncontradoException::new);
+
+        if (funcionario.isAtivo()) {
+            funcionario.setAtivo(false);
+            log.info("Funcionário removido: usuário id={} perfil={} pelo gestor id={}",
+                funcionario.getId(), funcionario.getPerfil(), gestorId);
+        }
     }
 
     /** O setor é obrigatório para o profissional e não existe para os outros papéis. */
