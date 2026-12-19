@@ -3,6 +3,8 @@ package br.uepb.filasus.fila;
 import java.time.Instant;
 import java.time.LocalDate;
 
+import org.hibernate.annotations.ColumnDefault;
+
 import br.uepb.filasus.paciente.Paciente;
 import br.uepb.filasus.paciente.Prioridade;
 import br.uepb.filasus.usuario.Usuario;
@@ -34,6 +36,9 @@ import jakarta.persistence.UniqueConstraint;
  * Ao chamar, a senha guarda quem chamou (chamada_por, SCRUM-178). Assim a tela do profissional
  * recupera o paciente chamado em qualquer computador, e ele não chama o próximo sem resolver
  * o anterior.
+ *
+ * Cada chamada conta em quantidade_chamadas (US-12 - SCRUM-215). Depois de 3 chamadas sem o
+ * paciente aparecer, a recepção marca a senha como FALTOSO e ela sai da fila.
  */
 @Entity
 @Table(name = "senha",
@@ -103,6 +108,14 @@ public class Senha {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "chamada_por", foreignKey = @ForeignKey(name = "fk_senha_chamada_por"))
     private Usuario chamadaPor;
+
+    /**
+     * Quantas vezes o profissional chamou a senha (US-12 - SCRUM-215): 1 na primeira chamada e
+     * mais 1 a cada "chamar novamente". Com 3 chamadas a recepção pode marcar a falta.
+     */
+    @ColumnDefault("0")
+    @Column(name = "quantidade_chamadas", nullable = false)
+    private int quantidadeChamadas = 0;
 
     /** Construtor vazio exigido pelo JPA. */
     protected Senha() {
@@ -201,5 +214,13 @@ public class Senha {
 
     public void setChamadaPor(Usuario chamadaPor) {
         this.chamadaPor = chamadaPor;
+    }
+
+    public int getQuantidadeChamadas() {
+        return quantidadeChamadas;
+    }
+
+    public void setQuantidadeChamadas(int quantidadeChamadas) {
+        this.quantidadeChamadas = quantidadeChamadas;
     }
 }
