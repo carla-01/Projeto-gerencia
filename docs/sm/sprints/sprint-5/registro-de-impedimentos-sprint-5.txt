@@ -1,0 +1,32 @@
+REGISTRO DE IMPEDIMENTOS - SPRINT 5 (RELEASE 3)
+FilaSUS · Gerência de Projetos (UEPB, 2026.2) · Scrum Master
+Responsável: Adrielly Carla Ferreira de Melo (Scrum Master da R3)
+
+Todo impedimento citado em daily, no grupo ou nos comentários do Jira entra aqui no
+mesmo dia e recebe o sinalizador (flag) no card do Jira enquanto estiver aberto.
+Status: Aberto, Em tratamento ou Resolvido.
+A numeração continua a da R2 (próximo número: IMP-07).
+
+----------------------------------------------------------------
+REGISTRO
+----------------------------------------------------------------
+Nenhum impedimento registrado na Sprint 5. Nenhum card da sprint recebeu flag no Jira
+entre 15/12 e 18/12.
+
+----------------------------------------------------------------
+PONTOS DE ATENÇÃO (não bloquearam o trabalho)
+----------------------------------------------------------------
+Atrasos que não chegaram a travar ninguém. Ficam registrados para a Retrospectiva.
+
+- Primeira subtarefa fora do prazo: nenhuma das 3 histórias tinha PR da primeira
+  subtarefa até a daily de 16/12 (combinado da Planning). A primeira subtarefa da US25
+  (SCRUM-218) foi enviada para o GitHub em 18/12.
+- Develop parada: nenhum merge entre 10/12 e 18/12, numa sprint de 8 dias.
+
+----------------------------------------------------------------
+RESUMO DA SPRINT 5 (até 18/12)
+----------------------------------------------------------------
+Impedimentos registrados: 0
+Cards sinalizados com flag no Jira: 0
+Impedimentos abertos da R3: nenhum
+O fechamento deste registro é feito na Retrospectiva de 22/12.

@@ -1,0 +1,32 @@
+REGISTRO DE DAILIES - SPRINT 5
+FilaSUS · Gerência de Projetos (UEPB, 2026.2)
+Facilitação e registro: Adrielly Carla Ferreira de Melo (Scrum Master)
+
+Dailies às segundas e quartas-feiras, às 20h, online, de 10 a 15 minutos.
+Cada integrante responde: o que fez, o que vai fazer e o que está travando.
+O que cada uma fez foi conferido nos commits, nos PRs e nos merges da develop do
+período.
+
+15/12 não teve daily: dia da Sprint Planning.
+
+---
+
+## DAILY 1 - quarta-feira, 16/12/2026, 20h
+
+Presentes: Adrielly, Maria Eduarda e Mirelle    Duração: 10 a 15 min
+Adrielly: Planning da Sprint 5 facilitada; próximo: back-end da US25 (SCRUM-218), tela
+  do gestor (SCRUM-219), cenários Gherkin (SCRUM-220) e bug do canal mudo (SCRUM-200)
+Maria Eduarda: próximo: plano de testes da Sprint 5 (SCRUM-208) e auditoria de acessos
+  da US20 (SCRUM-53)
+Mirelle: back-end da marcação de faltoso da US12 na branch (SCRUM-215, commits de
+  13/12); próximo: plano da Sprint 5 e Sprint Goal (SCRUM-201) e driver de perda de
+  dados do banco (SCRUM-65)
+Impedimentos: nenhum (nenhum card com flag no Jira)
+
+Conferência do combinado da Planning (PR da primeira subtarefa de cada US até esta
+daily):
+  US12 (SCRUM-52)   não  SCRUM-215 com commits na branch desde 13/12, sem integrar na
+                         develop
+  US25 (SCRUM-18)   não  SCRUM-218 enviada para o GitHub em 18/12
+  US20 (SCRUM-53)   não  nenhuma subtarefa no repositório até 18/12
+  Resultado: 0 de 3 histórias. A develop não recebeu nenhum merge entre 10/12 e 18/12.
