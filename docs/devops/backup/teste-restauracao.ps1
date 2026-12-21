@@ -32,6 +32,10 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+# Mostra os acentos das mensagens do PostgreSQL corretamente.
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$env:PGCLIENTENCODING = "UTF8"
+
 # Sem o PostgreSQL 16 neste computador (e sem -PastaDoPostgres), usa a versão instalada mais nova.
 if (-not $PSBoundParameters.ContainsKey("PastaDoPostgres") -and -not (Test-Path (Join-Path $PastaDoPostgres "pg_dump.exe"))) {
     $instalado = Get-ChildItem "C:\Program Files\PostgreSQL\*\bin\pg_dump.exe" -ErrorAction SilentlyContinue |
@@ -96,12 +100,24 @@ function ApiUp {
 }
 
 # 1. Estado antes da perda
+# Confere só as tabelas que existem neste banco (um banco criado antes de alguma
+# tabela do script 02 pode não ter todas).
+$existentes = Consultar $Banco "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public';" | ForEach-Object { $_.Trim() }
+$faltando = $TabelasConferidas | Where-Object { $existentes -notcontains $_ }
+$TabelasConferidas = @($TabelasConferidas | Where-Object { $existentes -contains $_ })
 Write-Host "`n1. Contando os registros antes da perda..."
+if ($faltando) {
+    Write-Host "   Tabelas que não existem neste banco e ficam fora da conferência: $($faltando -join ', ')"
+}
 $antes = ContarRegistros
 $antes.GetEnumerator() | ForEach-Object { Write-Host ("   {0,-22} {1}" -f $_.Key, $_.Value) }
 if ($antes["auditoria_acesso"] -eq 0 -or $antes["senha"] -eq 0) {
     Write-Host "   Aviso: sem senhas ou sem registros de auditoria. O teste confere menos coisas."
 }
+$gatilhosAntes = [int](Consultar $Banco "SELECT count(*) FROM pg_trigger WHERE tgname IN ('tg_auditoria_sem_alteracao', 'tg_auditoria_sem_truncate');" | Select-Object -First 1)
+Write-Host "   Gatilhos do log de auditoria: $gatilhosAntes de 2"
+$fusoAntes = (Consultar $Banco "SHOW timezone;" | Select-Object -First 1).Trim()
+Write-Host "   Fuso do banco: $fusoAntes"
 $apiEstavaNoAr = ApiUp
 Write-Host "   Back-end no ar: $(if ($apiEstavaNoAr) { 'sim' } else { 'não' })"
 
@@ -168,14 +184,15 @@ foreach ($tabela in $TabelasConferidas) {
 $gatilhos = [int](Consultar $Banco "SELECT count(*) FROM pg_trigger WHERE tgname IN ('tg_auditoria_sem_alteracao', 'tg_auditoria_sem_truncate');" | Select-Object -First 1)
 $fuso = (Consultar $Banco "SHOW timezone;" | Select-Object -First 1).Trim()
 $dono = (Consultar "postgres" "SELECT pg_get_userbyid(datdba) FROM pg_database WHERE datname = '$Banco';" | Select-Object -First 1).Trim()
-Write-Host "   Gatilhos do log de auditoria: $gatilhos de 2"
-Write-Host "   Fuso do banco: $fuso"
+Write-Host "   Gatilhos do log de auditoria: $gatilhosAntes antes, $gatilhos depois"
+Write-Host "   Fuso do banco: $fusoAntes antes, $fuso depois"
 Write-Host "   Dono do banco: $dono"
 
 # 7. Resultado
 $tempoTotal = if ($segundosDaApi) { $segundosDaApi } else { $segundosDoBanco }
 $dadosOk = $diferencas.Count -eq 0
-$atendeu = $dadosOk -and ($tempoTotal -le $MetaEmSegundos) -and ($gatilhos -eq 2) -and ($fuso -eq "America/Fortaleza")
+$gatilhosOk = $gatilhos -eq $gatilhosAntes
+$atendeu = $dadosOk -and ($tempoTotal -le $MetaEmSegundos) -and $gatilhosOk -and ($fuso -eq $fusoAntes)
 $veredito = if ($atendeu) { "ATENDEU" } else { "NÃO ATENDEU" }
 
 $linhasDeContagem = foreach ($tabela in $TabelasConferidas) {
@@ -198,6 +215,7 @@ Script: docs/devops/backup/teste-restauracao.ps1
 Backup: pg_dump formato custom, $tamanhoKb KB, gerado em $segundosDoBackup s (arquivo fora do repositório)
 Perda simulada: DROP DATABASE $Banco WITH (FORCE)
 Restauração: pg_restore --create --exit-on-error
+Tabelas fora da conferência (não existem neste banco): $(if ($faltando) { $faltando -join ', ' } else { "nenhuma" })
 
 ----------------------------------------------------------------
 2. RESULTADO
@@ -208,8 +226,8 @@ Sistema restaurado em até 1 hora      banco: $segundosDoBanco s; API: $textoDaA
 Perda máxima de 24 horas de dados     backup diário (backup.ps1 às 22h);   Sim
                                       neste teste, 0 registros perdidos
 Dados de volta                        $(if ($dadosOk) { "todas as tabelas iguais" } else { "diferenças em: $($diferencas -join ', ')" })   $(if ($dadosOk) { "Sim" } else { "Não" })
-Log de auditoria só aceita inclusão   $gatilhos de 2 gatilhos restaurados   $(if ($gatilhos -eq 2) { "Sim" } else { "Não" })
-Fuso do banco                         $fuso   $(if ($fuso -eq "America/Fortaleza") { "Sim" } else { "Não" })
+Log de auditoria só aceita inclusão   $gatilhos de 2 gatilhos depois ($gatilhosAntes antes)   $(if ($gatilhosOk) { "Sim" } else { "Não" })
+Fuso do banco                         $fuso (antes: $fusoAntes)   $(if ($fuso -eq $fusoAntes) { "Sim" } else { "Não" })
 
 Resultado do driver DA-DIS-I3-01: $veredito
 

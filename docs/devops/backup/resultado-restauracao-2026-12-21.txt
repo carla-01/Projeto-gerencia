@@ -1,0 +1,52 @@
+﻿RESULTADO DO TESTE DE RESTAURAÇÃO DO BANCO
+SCRUM-65 · Driver DA-DIS-I3-01 (Perda de dados do banco) · US20 (SCRUM-53) · RSK11
+Responsável: Mirelle Casimiro Silvino (DevOps) · QA acompanhando: Maria Eduarda da Nóbrega
+
+----------------------------------------------------------------
+1. COMO FOI RODADO
+----------------------------------------------------------------
+Data: 21/12/2026 20:03
+Ambiente: homologação local, PostgreSQL em C:\Program Files\PostgreSQL\16\bin
+Script: docs/devops/backup/teste-restauracao.ps1
+Backup: pg_dump formato custom, 63.1 KB, gerado em 0.8 s (arquivo fora do repositório)
+Perda simulada: DROP DATABASE filasus WITH (FORCE)
+Restauração: pg_restore --create --exit-on-error
+Tabelas fora da conferência (não existem neste banco): notificacao_email
+
+----------------------------------------------------------------
+2. RESULTADO
+----------------------------------------------------------------
+Meta                                  Obtido                         Atendeu?
+------------------------------------  -----------------------------  --------
+Sistema restaurado em até 1 hora      banco: 4.7 s; API: 5 s   Sim
+Perda máxima de 24 horas de dados     backup diário (backup.ps1 às 22h);   Sim
+                                      neste teste, 0 registros perdidos
+Dados de volta                        todas as tabelas iguais   Sim
+Log de auditoria só aceita inclusão   2 de 2 gatilhos depois (2 antes)   Sim
+Fuso do banco                         America/Fortaleza (antes: America/Fortaleza)   Sim
+
+Resultado do driver DA-DIS-I3-01: ATENDEU
+
+Registros por tabela (antes e depois da restauração):
+Tabela                    Antes   Depois
+usuario                      15       15   ok
+paciente                     20       20   ok
+consentimento                20       20   ok
+servico                       6        6   ok
+configuracao_servico          6        6   ok
+profissional_servico          1        1   ok
+senha                        12       12   ok
+atendimento                   3        3   ok
+auditoria_acesso              5        5   ok
+
+Dono do banco restaurado: filasus
+
+----------------------------------------------------------------
+3. OBSERVAÇÕES
+----------------------------------------------------------------
+- O tempo começa no DROP DATABASE e termina quando o banco (ou a API, se estava no ar)
+  volta. Não inclui o tempo de perceber a perda.
+- A perda máxima de 24 horas depende do backup diário agendado (procedimento em
+  docs/devops/backup-e-restauracao.txt, seção 2). Neste teste o backup foi feito logo
+  antes da perda, então nenhum registro se perdeu.
+- Só contagens e tempos neste arquivo: nenhum dado de paciente.
