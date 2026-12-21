@@ -21,7 +21,13 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
     boolean existsByEmail(String email);
 
-    /** Lista de usuários da UBS (US03): já traz o setor junto, sem consulta extra por usuário. */
+    /**
+     * Lista de usuários da UBS (US03): já traz o setor junto, sem consulta extra por usuário.
+     * Quem foi removido pelo gestor (US25) fica inativo e sai da lista.
+     */
     @EntityGraph(attributePaths = "setores")
-    List<Usuario> findByPerfilInOrderByNomeAsc(Collection<Perfil> perfis);
+    List<Usuario> findByPerfilInAndAtivoTrueOrderByNomeAsc(Collection<Perfil> perfis);
+
+    /** Usado no filtro do JWT (US25): o token de quem foi removido deixa de valer. */
+    boolean existsByIdAndAtivoFalse(Long id);
 }
