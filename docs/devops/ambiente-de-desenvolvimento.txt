@@ -51,6 +51,8 @@ Rode na ordem, da raiz do repositório (ou abra cada um no Query Tool do pgAdmin
 
 Para recriar do zero: DROP DATABASE filasus; DROP USER filasus; e rodar os scripts na ordem.
 
+Backup diário e restauração do banco: docs/devops/backup-e-restauracao.txt (SCRUM-65).
+
 A estrutura oficial é a dos scripts. O Hibernate (ddl-auto=update) só
 completa o que faltar quando a API sobe.
 
