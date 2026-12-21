@@ -1,0 +1,193 @@
+RELATÓRIO DO PIPELINE - R3 - TEMPO REAL E QUALIDADE
+FilaSUS · Gerência de Projetos (UEPB, 2026.2)
+SCRUM-205 (T23) · Responsável: Mirelle Casimiro Silvino (PO + DevOps da R3)
+Dados coletados em 21/12/2026, do GitHub Actions (workflow "CI"), execuções
+#334 (01/12 21:36) a #505 (21/12 19:31). Horários de Brasília.
+Repositório: https://github.com/carla-01/Projeto-gerencia
+
+----------------------------------------------------------------
+1. O PIPELINE
+----------------------------------------------------------------
+Arquivo: .github/workflows/ci.yml. Roda em todo push e em todo pull request.
+
+Job        O que faz
+---------  ------------------------------------------------------------
+backend    mvn verify (Java 21): testes e cenários Cucumber contra um
+           PostgreSQL 16 de teste, cobertura (JaCoCo) e análise estática
+           (SpotBugs)
+frontend   npm ci, lint (ESLint), build e testes (Vitest)
+smoke      cenários @smoke no Cypress, com back-end, front-end e banco no ar
+build      só passa se os três anteriores passarem; é a checagem exigida para
+           o merge na develop
+
+Um push novo cancela a execução anterior da mesma branch (concurrency), o que
+explica as execuções canceladas.
+
+Mudanças na R3:
+- Cobertura de testes com JaCoCo e análise estática com SpotBugs no job do
+  back-end (SCRUM-181, PR #93, integrado em 09/12). O job falha se a cobertura
+  de linhas ficar abaixo de 60% (meta Q-01 do Plano de Qualidade) ou se o
+  SpotBugs achar um alerta fora dos tipos justificados em
+  backend/spotbugs-exclude.xml.
+- O percentual de cobertura e o número de alertas aparecem no resumo de cada
+  execução ("Qualidade do back-end") e como aviso nos checks do PR. O relatório
+  completo do JaCoCo fica no artefato "relatorio-cobertura-backend".
+- O /actuator/health passou a responder sem login (SCRUM-176, PR #91), o mesmo
+  endereço que o job de smoke usa para saber se o back-end subiu.
+- Documentação do CI na seção 5 de docs/devops/ambiente-de-desenvolvimento.txt.
+
+----------------------------------------------------------------
+2. NÚMEROS DA R3
+----------------------------------------------------------------
+Recorte              Execuções  Verdes  Vermelhas  Canceladas  Verdes/total  Verdes/(verdes+vermelhas)
+-------------------  ---------  ------  ---------  ----------  ------------  -------------------------
+R3, todas                  172     121          5          46         70,3%                      96,0%
+R3, só develop              37      21          0          16         56,8%                       100%
+Sprint 4 (01-12/12)        123      84          5          34         68,3%                      94,4%
+  develop                   27      16          0          11         59,3%                       100%
+Sprint 5 (13-21/12)         49      37          0          12         75,5%                       100%
+  develop                   10       5          0           5         50,0%                       100%
+
+A contagem de vermelhas usa o resultado final. A #502 falhou nas duas primeiras
+tentativas e ficou verde na terceira: somando-a, foram 6 execuções com alguma
+falha. As #484, #487 e #492 tiveram tentativas canceladas (nenhum job falhou) e
+ficaram verdes na reexecução; não entram como falha.
+
+Q-05 (estabilidade do pipeline, meta de pelo menos 90% de execuções verdes na
+develop): 100% (21 de 21), sem contar as canceladas, o mesmo critério da R1 e da
+R2. Meta atingida. Contando as canceladas como não verdes: 56,8%. As canceladas da
+develop vêm de merges feitos em sequência: cada merge novo cancela a execução do
+anterior (por exemplo, em 21/12 as execuções #475 a #479 foram canceladas
+por merges seguidos e só a #480 rodou até o fim).
+
+Tempo médio de uma execução verde: 150 s (2 min 30 s); mediana de 147 s.
+Base: 117 execuções verdes na primeira tentativa. Sprint 4: 145 s. Sprint 5: 163 s.
+
+----------------------------------------------------------------
+3. FALHAS, CAUSAS E TEMPO ATÉ A CORREÇÃO
+----------------------------------------------------------------
+Tempo até a correção: do fim da execução com falha ao fim da primeira execução
+verde seguinte na mesma branch (ou da reexecução).
+
+Run   Data e hora   Branch / evento              O que falhou          Corrigida em
+----  ------------  ---------------------------  --------------------  ---------------
+#348  06/12 23:39   SCRUM-192, push              back-end (Build e     2 min (#350)
+                                                 testes)
+#408  09/12 21:00   SCRUM-199, push              smoke (cenários) e    7 min (#412)
+                                                 back-end
+#409  09/12 21:01   SCRUM-199, pull request      smoke (cenários)      6 min (#412)
+#411  09/12 21:08   SCRUM-199, push              back-end              10 min (#414)
+#438  09/12 22:58   SCRUM-60, push               smoke (Subir o        5 min (#442)
+                                                 back-end)
+#502  21/12 19:17   SCRUM-201, push              smoke (Subir o        7 min (3ª tentativa)
+                    (1ª e 2ª tentativas)         back-end)
+
+Tempo médio entre a falha e a correção do build: 6,2 min (mediana de 6,5 min),
+nas 6 execuções com falha. O maior tempo foi de 10 minutos.
+
+Causas:
+- #348: o commit e3f4276 ("publica um evento a cada mudança na fila") foi enviado
+  antes dos commits que criam o canal SSE e os testes dele, e o back-end quebrou
+  nesse commit intermediário. O push seguinte, com a branch completa, ficou verde
+  (#350). A reexecução do mesmo commit falhou de novo, o que confirma que a falha
+  era do commit, e não do ambiente. Causa deduzida pela ordem dos commits: o log
+  não foi consultado.
+- #408 e #409: o redesign da área do paciente (SCRUM-199, commit fc1a2f4) tirou o
+  botão "Entrar na fila" quando a fila está fechada, e os cenários @smoke do
+  Cypress que procuram o botão falharam. Corrigido no commit 9de2218 ("mantém
+  'Entrar na fila' com a fila fechada").
+- #411 (e o back-end da #408): falha intermitente dos cenários Cucumber do
+  back-end. O commit 9de2218 só mudava o front: falhou no push (#411) e passou no
+  pull request do mesmo commit (#412). Corrigido no commit 8216d09, que passou a
+  limpar os dados do EntradaFilaSteps por último nos cenários.
+- #438 e #502: o passo "Subir o back-end" do smoke esperou os 5 minutos e o
+  back-end não respondeu no /actuator/health. Os dois commits só mudavam
+  documentação (resultado do teste de carga e plano da Sprint 5), e a execução
+  seguinte ou a reexecução passou sem mudança de código. Falha do ambiente do
+  GitHub Actions; o log completo não foi consultado.
+
+Resumo por tipo (6 execuções):
+- Código do projeto: 3 (#348, #408, #409)
+- Teste instável, já corrigido: 1 (#411, e o back-end da #408)
+- Ambiente do GitHub Actions: 2 (#438 e #502)
+
+Na develop não houve nenhuma execução vermelha na R3.
+
+----------------------------------------------------------------
+4. COBERTURA E ANÁLISE ESTÁTICA
+----------------------------------------------------------------
+Medidas no job do back-end da develop desde a integração da SCRUM-181 (09/12).
+
+Execução  Data         Cobertura de linhas (JaCoCo)  Meta Q-01
+--------  -----------  ----------------------------  ---------
+#400      09/12 16:20  94,7%                         60%
+#456      10/12 15:02  94,7%                         60%
+#480      21/12 17:04  95,1%                         60%
+#499      21/12 18:56  95,1%                         60%
+
+Meta Q-01 atingida em todas as execuções da develop. A cobertura se manteve com a
+entrada das histórias da Sprint 5 (US12, US20 e US25), que vieram com testes.
+
+Análise estática (SpotBugs): 0 alertas fora dos tipos justificados em todas as
+execuções verdes, porque qualquer alerta novo faz o job falhar. Três tipos são
+ignorados de propósito, com o motivo registrado em backend/spotbugs-exclude.xml:
+EI_EXPOSE_REP e EI_EXPOSE_REP2 (relações do JPA e beans do Spring) e
+CT_CONSTRUCTOR_THROW (a aplicação não sobe com configuração errada). Nenhuma
+falha da R3 foi causada pela cobertura ou pelo SpotBugs.
+
+No front-end, a análise estática é o ESLint (passo "Lint"), que também não causou
+falhas na R3.
+
+----------------------------------------------------------------
+5. COMPARAÇÃO R1 x R2 x R3
+----------------------------------------------------------------
+Indicador                           R1                    R2                      R3
+----------------------------------  --------------------  ----------------------  ------------------------
+Execuções                           40                    226                     172
+Verdes / total                      20 (50%)              189 (83,6%)             121 (70,3%)
+Vermelhas                           18                    6 (8 com a 1ª           5 (6 com a 1ª
+                                                          tentativa)              tentativa)
+Canceladas                          2                     31                      46
+Verdes na develop (sem canceladas)  71% (5 de 7)          95,2% (40 de 42)        100% (21 de 21)
+Tempo médio de execução verde       61 s                  112 s                   150 s
+Tempo médio até corrigir o build    -                     8,5 min sem o deploy    6,2 min
+                                                          (347 min com ele)
+Cobertura de linhas no CI           não medida            não medida              94,7% a 95,1%
+Análise estática no CI              não                   não                     SpotBugs e ESLint
+Jobs                                back-end e front-end  + smoke (Cypress)       + cobertura e SpotBugs
+                                                                                  no back-end
+
+A taxa de verdes sobre o total caiu porque as canceladas subiram (46): na R3 o
+time fez mais pushes e merges em sequência, e cada um cancela a execução anterior
+da mesma branch. Sem as canceladas, a taxa é de 96,0%, perto dos 96,9% da R2, e a
+develop não teve nenhuma vermelha. A execução ficou 38 s mais longa por causa do
+JaCoCo e do SpotBugs no back-end. O tempo para corrigir um build caiu: todas as
+falhas da R3 foram resolvidas em até 10 minutos.
+
+----------------------------------------------------------------
+6. AMBIENTE E RELEASE
+----------------------------------------------------------------
+A homologação continua local, como definido pela professora em 12/11/2026
+(docs/devops/homologacao.txt). Na R3 entrou o procedimento de backup diário e
+restauração do banco de homologação (driver SCRUM-65,
+docs/devops/backup-e-restauracao.txt).
+
+A versão da R3 é a v0.3.0: release notes em docs/po/release-notes/v0.3.0.txt,
+tag v0.3.0 na main e GitHub Release (SCRUM-204).
+
+----------------------------------------------------------------
+7. MELHORIAS PARA A R4
+----------------------------------------------------------------
+- Atualizar actions/checkout, setup-java (v5) e setup-node, que avisam sobre o
+  Node 20. A sugestão já estava no relatório da R2 e continua pendente.
+- Deixar o job de smoke mais estável na subida do back-end: subir o .jar já
+  gerado pelo job do back-end, em vez de compilar de novo, ou aumentar a espera.
+  As duas falhas de ambiente da R3 foram nesse passo.
+- Fazer push de uma história com os commits completos, ou rodar o mvn verify
+  antes do push, para não quebrar o build com um commit intermediário (#348).
+- Ao ver uma falha, registrar a causa na issue no mesmo dia, enquanto o log está
+  à mão. A sugestão vinha da R2, e três causas deste relatório ainda ficaram sem
+  o log consultado.
+
+Evidência: aba Actions do repositório, execuções citadas acima, e o resumo
+"Qualidade do back-end" de cada execução.
