@@ -9,7 +9,39 @@
  *   data:{"id":9,"posicao":2}
  *
  * Linhas que começam com ":" são comentários (o heartbeat do back-end) e são ignoradas.
+ * Mesmo assim, elas mostram que o canal está vivo: com tempoMaximoSemDados, a leitura falha
+ * com CanalMudoError se nada chegar nesse tempo (SCRUM-200).
  */
+
+/** O canal continua aberto, mas parou de mandar dados, nem o heartbeat (SCRUM-200). */
+export class CanalMudoError extends Error {
+  constructor() {
+    super('O canal em tempo real ficou sem resposta.')
+  }
+}
+
+/** Lê o próximo pedaço; sem prazo, espera o quanto for preciso. */
+async function lerComPrazo(leitor: ReadableStreamDefaultReader<Uint8Array>,
+  tempoMaximoSemDados: number | undefined): Promise<ReadableStreamReadResult<Uint8Array>> {
+  if (tempoMaximoSemDados === undefined) {
+    return leitor.read()
+  }
+  let relogio: ReturnType<typeof setTimeout> | undefined
+  const silencio = new Promise<never>((_, rejeitar) => {
+    relogio = setTimeout(() => rejeitar(new CanalMudoError()), tempoMaximoSemDados)
+  })
+  try {
+    return await Promise.race([leitor.read(), silencio])
+  } catch (e) {
+    if (e instanceof CanalMudoError) {
+      // Fecha a conexão parada; o erro sobe como uma queda do canal.
+      leitor.cancel().catch(() => {})
+    }
+    throw e
+  } finally {
+    clearTimeout(relogio)
+  }
+}
 
 /** Um evento recebido: o nome (campo event) e o texto do campo data. */
 export type EventoSse = {
@@ -46,14 +78,16 @@ function montarEvento(bloco: string): EventoSse | null {
 /**
  * Lê o corpo da resposta até o servidor fechar o canal, chamando aoReceber a cada evento.
  * Termina normalmente quando o canal fecha; o erro de leitura (rede caiu) sobe para quem chamou.
+ * Com tempoMaximoSemDados (em ms), falha com CanalMudoError se nada chegar nesse tempo.
  */
-export async function lerEventos(corpo: ReadableStream<Uint8Array>, aoReceber: (evento: EventoSse) => void): Promise<void> {
+export async function lerEventos(corpo: ReadableStream<Uint8Array>, aoReceber: (evento: EventoSse) => void,
+  tempoMaximoSemDados?: number): Promise<void> {
   const leitor = corpo.getReader()
   const decodificador = new TextDecoder()
   let pendente = ''
 
   for (;;) {
-    const { done, value } = await leitor.read()
+    const { done, value } = await lerComPrazo(leitor, tempoMaximoSemDados)
     if (done) {
       break
     }

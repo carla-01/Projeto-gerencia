@@ -3,7 +3,8 @@
 # Executado pelo Cucumber: CucumberTest (passos em br.uepb.filasus.bdd.FilaTempoRealSteps)
 # O relógio dos cenários fica parado às 09:00 no horário da UBS (CucumberSpringConfig).
 # A tela é testada em EscolhaServico.test.tsx: a posição pelo canal (SCRUM-193) e a consulta a
-# cada 15 s com o aviso "Atualização mais lenta" quando o canal cai (SCRUM-194). Dados fictícios.
+# cada 15 s com o aviso "Atualização mais lenta" quando o canal cai (SCRUM-194) ou fica mudo por
+# 30 s, sem nenhum evento nem heartbeat (SCRUM-200). Dados fictícios.
 
 Funcionalidade: Fila em tempo real
   Como paciente
@@ -24,3 +25,9 @@ Funcionalidade: Fila em tempo real
     Quando o profissional chama outro paciente
     Então o canal caído não recebe a posição nova
     E a consulta da minha fila mostra a posição 2 com 1 pessoa na minha frente
+
+  # SCRUM-200: a tela só percebe o silêncio porque o canal vivo manda o heartbeat mesmo sem mudança
+  # na fila. O tempo de 30 s e o aviso na tela estão no CT-US17-03 do EscolhaServico.test.tsx.
+  Cenário: CT-US17-03 - Canal em tempo real mudo
+    Quando passa o intervalo do heartbeat sem mudança na fila
+    Então o canal em tempo real recebe o heartbeat, que mostra que a conexão está viva
