@@ -258,6 +258,45 @@ class RecepcaoFilaControllerTest {
             .andExpect(jsonPath("$.fila").isEmpty());
     }
 
+    /** US12 (SCRUM-216): a recepção vê quem foi chamado e quantas vezes, para registrar a falta. */
+    @Test
+    void filaDoDiaMostraQuemFoiChamadoComAQuantidadeDeChamadas() throws Exception {
+        configurarFila(17, 40);
+        colocarNaFila(recepcionista, corpo(paciente.getId(), clinico.getId()));
+        colocarNaFila(recepcionista, corpo(outroPaciente.getId(), clinico.getId()));
+        Senha segunda = senhaRepository.findAll().stream().filter(s -> s.getNumero() == 2).findFirst().get();
+        segunda.setStatus(StatusSenha.CHAMADA);
+        segunda.setChamadaEm(AGORA);
+        segunda.setQuantidadeChamadas(3);
+        senhaRepository.save(segunda);
+
+        verFilaDoDia()
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.fila.length()").value(2))
+            .andExpect(jsonPath("$.fila[0].numero").value(2))
+            .andExpect(jsonPath("$.fila[0].status").value("CHAMADA"))
+            .andExpect(jsonPath("$.fila[0].quantidadeChamadas").value(3))
+            .andExpect(jsonPath("$.fila[1].numero").value(1))
+            .andExpect(jsonPath("$.fila[1].status").value("AGUARDANDO"))
+            .andExpect(jsonPath("$.fila[1].quantidadeChamadas").value(0));
+    }
+
+    @Test
+    void filaDoDiaNaoMostraFaltosoNemQuemEstaEmAtendimento() throws Exception {
+        configurarFila(17, 40);
+        colocarNaFila(recepcionista, corpo(paciente.getId(), clinico.getId()));
+        colocarNaFila(recepcionista, corpo(outroPaciente.getId(), clinico.getId()));
+        for (Senha senha : senhaRepository.findAll()) {
+            senha.setStatus(senha.getNumero() == 1 ? StatusSenha.FALTOSO : StatusSenha.EM_ATENDIMENTO);
+            senha.setChamadaEm(AGORA);
+            senhaRepository.save(senha);
+        }
+
+        verFilaDoDia()
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.fila").isEmpty());
+    }
+
     @Test
     void outroPerfilNaoColocaNaFila() throws Exception {
         configurarFila(17, 40);
