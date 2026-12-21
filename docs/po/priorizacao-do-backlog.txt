@@ -5,7 +5,7 @@ Disciplina: Gerência de Projetos
 Release vigente: R3 – Tempo real e Qualidade (01/12 a 22/12/2026).
 Responsável: Mirelle Casimiro Silvino (Product Owner da R3).
 Versão inicial: 19/10/2026, por Adrielly Carla Ferreira de Melo (PO da R1).
-Última atualização: 10/12/2026, repriorização após a Review da Sprint 4 (SCRUM-180).
+Última atualização: 22/12/2026, refinamento da Sprint 6 e repriorização no fim da R3 (SCRUM-202).
 
 #  Critério                 Justificativa
 -  -----------------------  ------------------------------------------------------------
@@ -230,6 +230,67 @@ Sprint 5 (15/12 a 22/12, encurtada pelo recesso)
 - R3: 6 histórias, 29 pontos (18 entregues na Sprint 4 e 11 planejados
   para a Sprint 5).
 
+22/12/2026 - Refinamento da Sprint 6 e repriorização no fim da R3 (SCRUM-202)
+Responsável: Mirelle Casimiro Silvino (PO da R3), com Adrielly Carla Ferreira
+de Melo (PO + DevOps da R4)
+
+Métricas da R3
+- Sprint Goals:
+  Sprint 4: o paciente acompanha a posição e a estimativa de espera em tempo
+  real, e o profissional registra uma observação ao finalizar o atendimento.
+  Atingido (18 de 18 pontos).
+  Sprint 5: a fila descarta faltosos, todo acesso a dado pessoal fica
+  auditado e o gestor remove o acesso de quem saiu da UBS. Atingido (11 de 11
+  pontos).
+- Aceite da PO registrado em cada história da Sprint 5: SCRUM-52 (US12, com
+  ressalva), SCRUM-53 (US20) e SCRUM-18 (US25).
+- R3: 6 histórias e 29 pontos planejados, 29 entregues.
+- Velocidades: Sprint 1 = 21, Sprint 2 = 15, Sprint 3 = 19, Sprint 4 = 18 e
+  Sprint 5 = 11 (sprint curta de 8 dias). Média das sprints inteiras (1 a 4):
+  18,3. Com folga de 20% (RSK07), cerca de 15 pontos a cada 10 dias.
+- Bug SCRUM-200 (tela não percebia o canal SSE mudo) corrigido no PR #113.
+  Bugs da R2 (SCRUM-176, 177 e 178) fechados na Sprint 4.
+- Drivers: SCRUM-60 e SCRUM-61 atenderam na Sprint 4. SCRUM-65 (perda de dados
+  do banco) verificado na Sprint 5, PR #121; o resultado fica em
+  docs/devops/backup/.
+
+Feedback da Review e das revisões
+- Ressalva da US12: a falta fica registrada, mas a contagem nos indicadores
+  depende da US19 (SCRUM-55). Por isso a US19 entra na Sprint 6.
+- Revisão do PR #118 (US20): a tela de auditoria mostra o paciente só pelo
+  número, o que segue a minimização de dados da LGPD, mas não deixa o gestor
+  responder a um paciente que pergunta quem acessou os dados dele. Entrou no
+  backlog a US26 (SCRUM-221, 3 pontos, prioridade Média).
+- O feedback da professora e do time na Review de 22/12 fica na ata da Review
+  da Sprint 5 (SCRUM-206). Se mudar alguma prioridade, entra numa nova entrada
+  deste histórico.
+
+Mudanças no backlog e justificativa
+1. US26 (SCRUM-221) entra na R4, Sprint 6, logo depois da US21.
+   Feedback: revisão do PR #118. Critério 2 (obrigação legal, LGPD): as duas
+   tratam de direitos do titular dos dados e usam a auditoria da US20.
+2. Ordem da Sprint 6: US21, US26, US18 com o driver SCRUM-64, US19, US22 e
+   US23 (antes US18, US19, US21, US22 e US23). As histórias de LGPD sobem pelo
+   critério 2. A US18 e a US19 seguem juntas porque são os relatórios do
+   gestor; o driver SCRUM-64 (relatório do gestor) é verificado com a US18. A
+   US22 e a US23 são diferenciais e ficam por último (critério 5, RSK01).
+3. Pontos das histórias sem mudança.
+
+Sprint 6 (02/02 a 18/02, R4)
+- Capacidade: 17 dias, menos o Carnaval (08 a 10/02), dão cerca de 14 dias
+  de trabalho. Com 15 pontos a cada 10 dias, cabem cerca de 19 a 21 pontos.
+- Compromisso proposto: 19 pontos (US21 3, US26 3, US18 5, US19 5 e US22 3).
+  A US23 (5 pontos, prioridade Baixa) fica como item extra: entra só se
+  sobrar capacidade, porque os 24 pontos de todas as histórias passam da
+  maior velocidade já entregue (21).
+- As histórias da Sprint 6 estão com Gherkin, pontos, prioridade, responsável
+  e versão "R4 - Gestão e Demo Day" no Jira. O driver SCRUM-64 recebe a
+  descrição no modelo de driver antes da Planning.
+- A Adrielly assume PO + DevOps na R4 e confirma esta ordem na Planning de
+  02/02. A Sprint 6 é criada no Jira no dia da Planning.
+- A melhoria da US06 (informar o próximo horário de abertura) continua no
+  backlog. A US24 continua fora do MVP (RSK01).
+
 ----------------------------------------------------------------
 #   Chave     História                                 Pts  Release  Sprint  Justificativa
 --  --------  ---------------------------------------  ---  -------  ------  --------------------------------
@@ -252,12 +313,13 @@ Sprint 5 (15/12 a 22/12, encurtada pelo recesso)
 17  SCRUM-53  [US-20] Auditoria de acessos             5    R3       5       LGPD (RSK02)
 18  SCRUM-18  [US-25] Gestor remove funcionário        3    R3       5       Segurança de acesso
 19  SCRUM-52  [US-12] Remover faltosos                 3    R3       5       Eficiência da fila
-20  SCRUM-54  [US-18] Relatório de tempo de espera     5    R4       6       Gestão
-21  SCRUM-55  [US-19] Volume por horário e faltas      5    R4       6       Gestão
-22  SCRUM-56  [US-21] Excluir meus dados               3    R4       6       LGPD
-23  SCRUM-57  [US-22] Painel de chamada (TV)           3    R4       6       Diferencial
-24  SCRUM-58  [US-23] Aviso "sua vez está chegando"    5    R4       6       Diferencial
-25  SCRUM-59  [US-24] Modo contingência                -    Futuro   -       Diferencial, fora do MVP (RSK01)
+20  SCRUM-56  [US-21] Excluir meus dados               3    R4       6       LGPD
+21  SCRUM-221 [US-26] Acessos de um paciente           3    R4       6       LGPD (direito do titular)
+22  SCRUM-54  [US-18] Relatório de tempo de espera     5    R4       6       Gestão
+23  SCRUM-55  [US-19] Volume por horário e faltas      5    R4       6       Gestão
+24  SCRUM-57  [US-22] Painel de chamada (TV)           3    R4       6       Diferencial
+25  SCRUM-58  [US-23] Aviso "sua vez está chegando"    5    R4       6       Diferencial (item extra)
+26  SCRUM-59  [US-24] Modo contingência                -    Futuro   -       Diferencial, fora do MVP (RSK01)
 
-Total do MVP (US-01 a US-25, exceto a US-24): 105 story points.
+Total do MVP (US-01 a US-26, exceto a US-24): 108 story points.
 
