@@ -238,4 +238,22 @@ CREATE TABLE auditoria_acesso (
 CREATE INDEX ix_auditoria_paciente ON auditoria_acesso (paciente_id, ocorrido_em);
 CREATE INDEX ix_auditoria_usuario  ON auditoria_acesso (usuario_id, ocorrido_em);
 
+-- US-20 (SCRUM-211): o log só aceita inclusão.
+-- Quem tentar mudar ou apagar um registro do log recebe este erro.
+CREATE OR REPLACE FUNCTION auditoria_somente_inclusao() RETURNS trigger AS $$
+BEGIN
+    RAISE EXCEPTION 'O log de auditoria só aceita inclusão (US-20)';
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS tg_auditoria_sem_alteracao ON auditoria_acesso;
+CREATE TRIGGER tg_auditoria_sem_alteracao
+    BEFORE UPDATE OR DELETE ON auditoria_acesso
+    FOR EACH ROW EXECUTE FUNCTION auditoria_somente_inclusao();
+
+DROP TRIGGER IF EXISTS tg_auditoria_sem_truncate ON auditoria_acesso;
+CREATE TRIGGER tg_auditoria_sem_truncate
+    BEFORE TRUNCATE ON auditoria_acesso
+    FOR EACH STATEMENT EXECUTE FUNCTION auditoria_somente_inclusao();
+
 COMMIT;
