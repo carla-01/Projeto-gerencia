@@ -26,6 +26,16 @@ function IconeFilas() {
   )
 }
 
+/** Ícone de prancheta, para o log de acessos. */
+function IconeAuditoria() {
+  return (
+    <svg className="recepcao-menu-icone" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M9 4.5H6.5A1.5 1.5 0 0 0 5 6v13a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19V6a1.5 1.5 0 0 0-1.5-1.5H15M9 3.5h6v3H9z" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" />
+      <path d="M8.5 11.5h7M8.5 15.5h5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+    </svg>
+  )
+}
+
 /** Moldura das telas do gestor (US03 - SCRUM-152), com o menu do gestor. */
 export default function LayoutGestor({ children }: Props) {
   return (
@@ -36,6 +46,7 @@ export default function LayoutGestor({ children }: Props) {
       itens={[
         { para: '/gestor', texto: 'Funcionários', icone: <IconeFuncionarios />, exato: true },
         { para: '/gestor/configurar-filas', texto: 'Configurar filas', icone: <IconeFilas /> },
+        { para: '/gestor/auditoria', texto: 'Auditoria', icone: <IconeAuditoria /> },
       ]}
     >
       {children}
