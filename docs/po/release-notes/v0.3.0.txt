@@ -88,7 +88,9 @@ INFRAESTRUTURA E DOCUMENTAÇÃO
   Atendeu, com a ressalva do canal mudo, que virou o SCRUM-200
   (docs/devops/queda/).
 - Driver DA-DIS-I3-01 (perda de dados do banco): backup diário com pg_dump e
-  restauração com pg_restore (docs/devops/backup-e-restauracao.txt e
+  restauração com pg_restore. Com o banco apagado, ele voltou em 4,7 s e a
+  API em 5 s (meta 1 hora), sem perder registros e com os gatilhos do log de
+  auditoria restaurados. Atendeu (docs/devops/backup-e-restauracao.txt e
   docs/devops/backup/).
 - Relatório do pipeline da R3 (docs/releases/relatorio-pipeline-r3.txt).
 - Plano da release, priorização do backlog, casos de teste, atas e métricas
