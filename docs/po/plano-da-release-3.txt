@@ -3,7 +3,7 @@ PLANO DA RELEASE 3 - TEMPO REAL E QUALIDADE
 Projeto: FilaSUS – Fila virtual para Unidades Básicas de Saúde.
 Disciplina: Gerência de Projetos
 Responsável: Mirelle Casimiro Silvino (Product Owner + DevOps da R3).
-Atualizado em: 02/12/2026, após a revisão do PR (SCRUM-179).
+Atualizado em: 21/12/2026, plano da Sprint 5 (SCRUM-201).
 
 ----------------------------------------------------------------
 VISÃO DA RELEASE
@@ -98,20 +98,57 @@ Tarefas da sprint:
 - SCRUM-197: ação da retrospectiva da Sprint 3 (Adrielly).
 
 ----------------------------------------------------------------
-SPRINT 5 - 15/12 a 22/12/2026 (planejada)
+SPRINT 5 - 15/12 a 22/12/2026
 ----------------------------------------------------------------
-Sprint encurtada pelo recesso.
+Sprint encurtada pelo recesso, com um dia de aula de desenvolvimento
+(17/12). Planning em 15/12.
+
+Sprint Goal: A fila descarta faltosos, todo acesso a dado pessoal fica
+auditado e o gestor remove o acesso de quem saiu da UBS.
+
+Capacidade: velocidades de 21, 15, 19 e 18 nas Sprints 1 a 4 (média
+18,3). Com a folga de 20% pelo RSK07, cerca de 15 pontos numa sprint
+inteira; a Sprint 5 tem 8 dias contra 10 da Sprint 4.
 
 #  Chave     História                                Pts  Dev            Revisa o PR
 -  --------  --------------------------------------  ---  -------------  -------------
-1  SCRUM-52  US12 - Remover faltosos                  3   ____           ____
-2  SCRUM-53  US20 - Auditoria de acessos              5   ____           ____
-3  SCRUM-18  US25 - Gestor remove funcionário         3   ____           ____
+1  SCRUM-52  US12 - Remover faltosos                  3   Mirelle        Maria Eduarda
+2  SCRUM-53  US20 - Auditoria de acessos              5   Maria Eduarda  Mirelle
+3  SCRUM-18  US25 - Gestor remove funcionário         3   Adrielly       Maria Eduarda
                                               Total: 11
 
-Os responsáveis e a meta da Sprint 5 são definidos na Planning de 15/12,
-com a velocidade real da Sprint 4. Se a US15 sair da Sprint 4, ela entra
-aqui. A Sprint 5 é criada no Jira no dia da Planning dela.
+Os PRs das histórias são revisados pela QA (Maria Eduarda). A US20 é da
+própria QA; por isso o PR dela é revisado pela PO (Mirelle), como na
+US16.
+
+Decisão sobre os 11 pontos: a previsão inicial era de 8 pontos para a
+sprint curta. A PO manteve as três histórias porque elas fecham a meta
+da release e porque a Sprint 4 entregou 18 de 18 pontos. A US20 não
+pode sair, pela obrigação legal (LGPD, RSK02). Se a capacidade apertar,
+sai primeiro a US25 (SCRUM-18), que passa para a R4. A PO + DevOps fica
+com uma única história (US12), conforme a ação da retrospectiva da
+Sprint 3.
+
+Bug e driver da sprint, sem pontos:
+#  Chave      Item                                         Dev            Revisa o PR
+-  ---------  -------------------------------------------  -------------  -------------
+1  SCRUM-200  Bug: tela não percebe o canal SSE mudo        Adrielly       Maria Eduarda
+2  SCRUM-65   Driver DA-DIS-I3-01: perda de dados do banco  Mirelle        Maria Eduarda
+
+O SCRUM-200 vem da ressalva do driver SCRUM-61 e entra primeiro, porque
+afeta a US17, centro da R3. O driver SCRUM-65 confere também o log de
+auditoria da US20.
+
+Tarefas da sprint:
+- SCRUM-201 (T20): plano da Sprint 5 e Sprint Goal (Mirelle).
+- SCRUM-202 (T21): refinamento da Sprint 6 e repriorização (Mirelle).
+- SCRUM-204 (T22): release notes e fechamento da R3, v0.3.0 (Mirelle).
+- SCRUM-205 (T23): relatório do pipeline da R3 (Mirelle).
+- SCRUM-206 (S06): cerimônias, atas e métricas da Sprint 5 (Adrielly).
+- SCRUM-207 (S07): retrospectiva de release da R3 (Adrielly).
+- SCRUM-208 (Q10): plano de testes e casos da Sprint 5 (Maria Eduarda).
+- SCRUM-209 (Q11): regressão e relatório de qualidade da R3 (Maria
+  Eduarda).
 
 ----------------------------------------------------------------
 AÇÕES DA RETROSPECTIVA DA SPRINT 3
@@ -136,6 +173,7 @@ Data         Evento
              backlog
 15/12        Sprint Planning da Sprint 5
 16 e 21/12   Dailies e desenvolvimento da Sprint 5
+17/12        Aula de desenvolvimento da Sprint 5
 22/12        Review, Retrospectiva, release notes v0.3.0 e passagem
              do papel
 
@@ -167,3 +205,6 @@ ordem dos bugs registrados.
 02/12/2026 - Ajustes da revisão do PR (Mirelle): dias das dailies no
 calendário (segundas e quartas), DoD conferida no card do Jira e
 homologação local.
+21/12/2026 - Plano da Sprint 5 (Mirelle, SCRUM-201): Sprint Goal,
+responsáveis e revisoras, decisão sobre os 11 pontos (a US25 sai primeiro
+se a sprint apertar), bug SCRUM-200, driver SCRUM-65 e tarefas da sprint.
