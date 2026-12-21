@@ -3,8 +3,8 @@ import type { OpcoesRequisicao } from './api'
 import type { Perfil } from './auth'
 
 /**
- * Cadastro e lista de funcionários pelo gestor (US03 - SCRUM-152).
- * Usa as rotas do back-end das subtarefas SCRUM-150 e SCRUM-151.
+ * Cadastro e lista de funcionários pelo gestor (US03 - SCRUM-152) e remoção do acesso
+ * (US25 - SCRUM-219). Usa as rotas do back-end das subtarefas SCRUM-150, 151 e 218.
  */
 
 /** Papéis que o gestor pode cadastrar (regra da PO). */
@@ -72,6 +72,26 @@ export async function cadastrarFuncionario(dados: DadosFuncionario): Promise<Fun
     }
   }
   throw new ErroFuncionario('Não foi possível cadastrar o funcionário agora. Tente de novo.')
+}
+
+/**
+ * Remove o acesso do funcionário (US25). O registro fica no sistema, só inativo.
+ * Se der errado, lança ErroFuncionario com a mensagem do back-end, como o 409
+ * "Você não pode remover o seu próprio acesso" (Cenário 2).
+ */
+export async function removerFuncionario(id: number): Promise<void> {
+  const resposta = await chamar(`${URL_FUNCIONARIOS}/${id}`, { metodo: 'DELETE' })
+
+  if (resposta.ok) {
+    return
+  }
+  if (resposta.status === 404 || resposta.status === 409) {
+    const corpo = await lerCorpoDeErro(resposta)
+    if (corpo !== null) {
+      throw new ErroFuncionario(corpo.mensagem)
+    }
+  }
+  throw new ErroFuncionario('Não foi possível remover o funcionário agora. Tente de novo.')
 }
 
 async function buscarLista<T>(url: string, mensagemDeErro: string): Promise<T[]> {

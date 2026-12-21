@@ -6,6 +6,7 @@ import {
   cadastrarFuncionario,
   listarFuncionarios,
   listarSetores,
+  removerFuncionario,
 } from '../services/funcionarios'
 import type { Funcionario, PapelFuncionario, Setor } from '../services/funcionarios'
 import type { Perfil } from '../services/auth'
@@ -16,6 +17,10 @@ import './Funcionarios.css'
  * Cadastro e lista de funcionários pelo gestor (US03 - SCRUM-152).
  * Cenário 1: o funcionário cadastrado recebe acesso e aparece na lista.
  * Cenário 2: e-mail repetido mostra "E-mail já cadastrado" e nada é gravado.
+ *
+ * Remoção do acesso (US25 - SCRUM-219): o botão "Remover" pede confirmação na própria linha;
+ * o funcionário removido sai da lista. Ao tentar remover a si mesmo, o gestor vê a mensagem
+ * do back-end "Você não pode remover o seu próprio acesso" e nada muda.
  */
 
 type Campos = {
@@ -87,6 +92,11 @@ export default function Funcionarios() {
   const [carregandoLista, setCarregandoLista] = useState(true)
   const [erroLista, setErroLista] = useState('')
 
+  const [confirmandoRemocao, setConfirmandoRemocao] = useState<number | null>(null)
+  const [removendoId, setRemovendoId] = useState<number | null>(null)
+  const [avisoRemocao, setAvisoRemocao] = useState('')
+  const [erroRemocao, setErroRemocao] = useState('')
+
   async function carregarLista() {
     setErroLista('')
     try {
@@ -150,6 +160,27 @@ export default function Funcionarios() {
       }
     } finally {
       setEnviando(false)
+    }
+  }
+
+  function pedirRemocao(id: number) {
+    setConfirmandoRemocao(id)
+    setAvisoRemocao('')
+    setErroRemocao('')
+  }
+
+  /** Remove o acesso depois da confirmação e busca a lista de novo (US25). */
+  async function remover(funcionario: Funcionario) {
+    setRemovendoId(funcionario.id)
+    try {
+      await removerFuncionario(funcionario.id)
+      setAvisoRemocao(`${funcionario.nome} foi removido(a) e não tem mais acesso ao sistema.`)
+      await carregarLista()
+    } catch (e) {
+      setErroRemocao(e instanceof Error ? e.message : 'Não foi possível remover o funcionário agora. Tente de novo.')
+    } finally {
+      setRemovendoId(null)
+      setConfirmandoRemocao(null)
     }
   }
 
@@ -264,6 +295,10 @@ export default function Funcionarios() {
 
         {carregandoLista && <p className="gestor-funcionarios-vazio">Carregando...</p>}
         {erroLista !== '' && <p className="gestor-config-mensagem gestor-config-erro" role="alert">{erroLista}</p>}
+        {erroRemocao !== '' && <p className="gestor-config-mensagem gestor-config-erro" role="alert">{erroRemocao}</p>}
+        {avisoRemocao !== '' && (
+          <p className="gestor-config-mensagem gestor-config-sucesso" role="status">{avisoRemocao}</p>
+        )}
         {!carregandoLista && erroLista === '' && funcionarios.length === 0 && (
           <p className="gestor-funcionarios-vazio">Nenhum funcionário cadastrado ainda.</p>
         )}
@@ -277,6 +312,7 @@ export default function Funcionarios() {
                   <th scope="col">E-mail</th>
                   <th scope="col">Papel</th>
                   <th scope="col">Setor</th>
+                  <th scope="col">Ações</th>
                 </tr>
               </thead>
               <tbody>
@@ -286,6 +322,27 @@ export default function Funcionarios() {
                     <td>{funcionario.email}</td>
                     <td>{NOME_DO_PAPEL[funcionario.perfil]}</td>
                     <td>{funcionario.setor ?? '—'}</td>
+                    <td className="gestor-funcionarios-acoes">
+                      {confirmandoRemocao === funcionario.id ? (
+                        <div role="group" aria-label={`Confirmar a remoção de ${funcionario.nome}`}>
+                          <p className="gestor-funcionarios-confirmacao">Remover o acesso de {funcionario.nome}?</p>
+                          <button type="button" className="gestor-funcionarios-remover gestor-funcionarios-confirmar"
+                            disabled={removendoId !== null} onClick={() => remover(funcionario)}>
+                            {removendoId === funcionario.id ? 'Removendo...' : 'Sim, remover'}
+                          </button>
+                          <button type="button" className="gestor-funcionarios-desistir"
+                            disabled={removendoId !== null} onClick={() => setConfirmandoRemocao(null)}>
+                            Não
+                          </button>
+                        </div>
+                      ) : (
+                        <button type="button" className="gestor-funcionarios-remover"
+                          aria-label={`Remover ${funcionario.nome}`} disabled={removendoId !== null}
+                          onClick={() => pedirRemocao(funcionario.id)}>
+                          Remover
+                        </button>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
