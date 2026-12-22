@@ -32,7 +32,7 @@ CT-US12-01  Sucesso   Falta registrada
   Resultado obtido: Passou na regressão de 21/12 e no CI #516 da develop.
   Status: Passou
   Evidência: CI #516, develop, commit 28a799c
-  Bug aberto: SCRUM-216 (pela tela; ver o fim do documento)
+  Bug aberto: N/A (SCRUM-216 corrigido; ver o fim do documento)
 
 CT-US12-02  Exceção   Marcação indevida
   Dado que o profissional chamou a senha número 1 duas vezes
@@ -138,7 +138,8 @@ Esperado: poder chamar até 3 vezes e depois a recepção registrar a falta.
 Obtido: não há botão para chamar de novo; "Chamar próximo" avisa que o atendimento não foi finalizado, e
 a falta não pode ser registrada pela tela. Só funcionava pela API.
 Evidência: descrição do PR #125 (https://github.com/carla-01/Projeto-gerencia/pull/125).
-Situação: em correção no PR #125. Reteste pela tela pendente.
+Situação: corrigido no PR #125. Retestado pela QA na tela em 21/12: 3 chamadas, botão desativado na 3ª,
+contagem mantida ao recarregar e falta registrada. Passou.
 
 O SCRUM-200, achado na Sprint 4, foi corrigido e retestado pelos testes automatizados. Não houve reteste
-manual nas telas até esta data.
+manual do SCRUM-200 na tela.
