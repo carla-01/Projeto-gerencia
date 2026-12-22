@@ -43,9 +43,10 @@ SCRUM-51 [US-17] Fila em tempo real (8 pts) - Sprint 4
 
 SCRUM-52 [US-12] Remover faltosos (3 pts) - Sprint 5
   Responsável: Mirelle Casimiro Silvino
-  A recepção marca como faltoso o paciente chamado 3 vezes que não apareceu,
-  e ele sai da fila. Para quem ainda não foi chamado, a opção fica
-  desabilitada.
+  O profissional chama de novo o paciente que não apareceu ("Chamar
+  novamente", com a contagem de 1 a 3 chamadas). Depois da 3ª chamada, a
+  recepção marca a falta e ele sai da fila. Para quem ainda não foi chamado
+  3 vezes, a opção fica desabilitada.
 
 SCRUM-53 [US-20] Auditoria de acessos (5 pts) - Sprint 5
   Responsável: Maria Eduarda da Nóbrega
@@ -93,6 +94,9 @@ INFRAESTRUTURA E DOCUMENTAÇÃO
   auditoria restaurados. Atendeu (docs/devops/backup-e-restauracao.txt e
   docs/devops/backup/).
 - Relatório do pipeline da R3 (docs/releases/relatorio-pipeline-r3.txt).
+- Relatório de qualidade da R3, com a regressão da R1 à R3 e as métricas do
+  Plano de Qualidade (docs/releases/Relatorio_de_Qualidade_R3_FilaSUS.txt),
+  e casos de teste da Sprint 5 (docs/qa/).
 - Plano da release, priorização do backlog, casos de teste, atas e métricas
   das sprints.
 
@@ -108,6 +112,10 @@ CORREÇÕES
   documentação de homologação.
 - SCRUM-200: a tela do paciente percebe quando o canal em tempo real fica
   mudo sem dar erro e passa a consultar a posição.
+- SCRUM-216 (US12): a tela do profissional não tinha como chamar de novo o
+  mesmo paciente, então a falta só podia ser registrada pela API. Achado na
+  demonstração da Sprint 5 e corrigido no PR #125 com o botão "Chamar
+  novamente"; retestado pela QA na tela em 21/12.
 - SCRUM-198 era o mesmo defeito da SCRUM-177 e foi fechada como duplicada.
 
 ================================================================
@@ -120,8 +128,14 @@ PROBLEMAS CONHECIDOS
 - O mvn spring-boot:run não acha a classe principal em um computador cuja
   pasta do projeto tem acento no caminho; subir pelo .jar funciona.
 - Observação do PR #102 (SCRUM-177): quando o profissional chama alguém, a
-  "Fila do dia" da recepção pode só mudar ao recarregar a página. Conferir
-  na regressão da R3 (SCRUM-209).
+  "Fila do dia" da recepção pode só mudar ao recarregar a página. Não entrou
+  na regressão da R3; fica para conferir na R4.
+- O cartão SUS ainda fica em texto claro nas tabelas paciente e usuario
+  (risco RSK02).
+- O backup diário das 22h ainda não está agendado no computador de
+  homologação; sem ele, a perda máxima de 24 h não é garantida (Q-13).
+- O SCRUM-200 foi retestado só pelo teste automatizado; falta o reteste na
+  tela com o canal mudo.
 
 ================================================================
 MÉTRICAS
@@ -129,17 +143,21 @@ MÉTRICAS
 Pontos planejados: 29 (Sprint 4: 18; Sprint 5: 11)
 Pontos entregues: 29 aceitos (Sprint 4: 18; Sprint 5: 11). Velocidade da
 Sprint 5: 11 pontos (sprint curta de 8 dias)
-Bugs encontrados x corrigidos na R3: 1 x 4 (o SCRUM-200, encontrado no teste
-do driver SCRUM-61, e os 3 bugs que vieram da R2: SCRUM-176, 177 e 178).
-Nenhum Crítico ou Alto
-Testes automatizados: 299 testes JUnit e 37 cenários Cucumber no back-end e
-151 testes no front-end, mais 3 arquivos de cenários @smoke no Cypress
-(código da develop, commit 6d6dfbb, 21/12)
-Pull requests integrados na develop desde a v0.2.0: 37 (até o commit
-6d6dfbb, 21/12, antes dos PRs de documentação do fechamento)
+Bugs encontrados x corrigidos na R3: 2 x 5. Encontrados: SCRUM-200 (médio,
+no teste do driver SCRUM-61) e SCRUM-216 (alto, na demonstração da Sprint
+5), os dois corrigidos. Corrigidos também os 3 bugs que vieram da R2
+(SCRUM-176, 177 e 178). Nenhum bug Crítico ou Alto em aberto
+Densidade de defeitos: 0,07 bug por ponto (R1: 0,10; R2: 0,12), tendência
+decrescente (meta Q-14)
+Testes automatizados: 350 testes no back-end (entre eles 39 cenários
+Cucumber) e 160 no front-end, todos passando, mais 3 arquivos de cenários
+@smoke no Cypress (develop, commit ae42000, CI #530, 21/12; relatório de
+qualidade da R3). Cobertura do back-end: 95,1%
+Pull requests integrados na develop desde a v0.2.0: 45 (até o commit
+95d0060, 22/12), todos revisados e aprovados antes do merge
 Execuções de CI e taxa de sucesso (01/12 a 21/12): 172 execuções, 121 com
 sucesso (70,3%); sem contar as canceladas, 96,0%. Na develop: 21 de 21
-(100%)
+(100%) até a #505, e as execuções #516 e #530 também passaram
 
 ================================================================
 COMO RODAR ESTA VERSÃO
