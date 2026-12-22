@@ -32,7 +32,7 @@ CT-US12-01  Sucesso   Falta registrada
   Resultado obtido: Passou na regressão de 21/12 e no CI #516 da develop.
   Status: Passou
   Evidência: CI #516, develop, commit 28a799c
-  Bug aberto: N/A
+  Bug aberto: SCRUM-216 (pela tela; ver o fim do documento)
 
 CT-US12-02  Exceção   Marcação indevida
   Dado que o profissional chamou a senha número 1 duas vezes
@@ -128,5 +128,17 @@ CT-US17-03  Exceção   Canal aberto, mas sem receber nada
 ----------------------------------------------------------------
 BUGS DA SPRINT 5
 ----------------------------------------------------------------
-Nenhum bug novo registrado na Sprint 5. O SCRUM-200, achado na Sprint 4, foi corrigido e retestado pelos
-testes automatizados. Não houve reteste manual nas telas até esta data.
+SCRUM-216 - US12 sem o botão "Chamar novamente" na tela do profissional
+História: SCRUM-52 [US-12] Remover faltosos · Severidade: Alta · Encontrado na demonstração da Sprint 5
+Passos:
+  1. Na recepção, gerar uma senha e confirmar a presença de um paciente fictício.
+  2. No profissional, clicar em "Chamar próximo".
+  3. Tentar chamar o mesmo paciente de novo.
+Esperado: poder chamar até 3 vezes e depois a recepção registrar a falta.
+Obtido: não há botão para chamar de novo; "Chamar próximo" avisa que o atendimento não foi finalizado, e
+a falta não pode ser registrada pela tela. Só funcionava pela API.
+Evidência: descrição do PR #125 (https://github.com/carla-01/Projeto-gerencia/pull/125).
+Situação: em correção no PR #125. Reteste pela tela pendente.
+
+O SCRUM-200, achado na Sprint 4, foi corrigido e retestado pelos testes automatizados. Não houve reteste
+manual nas telas até esta data.
