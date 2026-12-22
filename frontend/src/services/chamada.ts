@@ -16,6 +16,8 @@ export type SenhaChamada = {
   prioridade: PrioridadeSenha
   status: string
   chamadaEm: string
+  /** Quantas vezes a senha foi chamada (US12 - SCRUM-215): 1 na primeira, até 3. */
+  quantidadeChamadas?: number
 }
 
 /** Com a fila vazia, senha vem nula e mensagem explica. */
@@ -74,6 +76,20 @@ export async function requisitarProfissional(caminho: string, opcoes: OpcoesProf
     throw new ErroChamada('aviso', corpo?.mensagem ?? opcoes.mensagemPadrao)
   }
   throw new ErroChamada('aviso', opcoes.mensagemPadrao)
+}
+
+/**
+ * "Chamar novamente" o paciente que não apareceu (US12 - SCRUM-216), pelo
+ * POST /api/profissional/chamadas/{senhaId}/novamente (SCRUM-215). Cada chamada soma 1 em
+ * quantidadeChamadas; depois da 3ª, o back-end recusa (409) e a recepção pode registrar a falta.
+ */
+export async function chamarNovamente(senhaId: number): Promise<ResultadoChamada> {
+  const resposta = await requisitarProfissional(`/api/profissional/chamadas/${senhaId}/novamente`, {
+    metodo: 'POST',
+    mensagemPadrao: 'Não foi possível chamar o paciente de novo agora. Tente de novo.',
+    rotaDeSenha: true,
+  })
+  return resposta.json()
 }
 
 export async function chamarProximo(): Promise<ResultadoChamada> {

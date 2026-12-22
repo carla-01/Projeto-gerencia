@@ -270,6 +270,45 @@
   cursor: default;
 }
 
+/* ---------- Chamar novamente o paciente que não veio (US12) ---------- */
+
+.profissional-chamadas {
+  margin: 8px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: #93370d;
+}
+
+.profissional-novamente {
+  flex: 1 1 200px;
+  max-width: 260px;
+  min-height: 48px;
+  padding: 0 20px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  color: #93370d;
+  background: #fffaeb;
+  border: 2px solid #fedf89;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.profissional-novamente:hover {
+  background: #fef0c7;
+}
+
+.profissional-novamente:focus-visible {
+  outline: 3px solid #fedf89;
+  outline-offset: 2px;
+}
+
+.profissional-novamente:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 /* ---------- Observação curta ao finalizar (US15) ---------- */
 
 .profissional-observacao {
