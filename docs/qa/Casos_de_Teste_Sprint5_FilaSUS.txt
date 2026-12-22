@@ -1,0 +1,132 @@
+CASOS DE TESTE - SPRINT 5 - FilaSUS
+QA: Maria Eduarda da Nóbrega
+Versão 1.0 - 21/12/2026 (Release 3 / Sprint 5, de 15/12 a 22/12)
+
+Histórico:
+  - v1.0 (21/12/2026): casos da US12, US20 e US25 e regressão do bug SCRUM-200.
+
+Referência da execução:
+  - Ambiente: develop, commit 28a799c (merge do PR #124)
+  - Pipeline: CI #516, GitHub Actions, concluído com sucesso
+  - Regressão local em 21/12: back-end com 350 testes sem falhas, entre eles 39 cenários do Cucumber;
+    front-end com 155 testes sem falhas (Vitest); lint e build sem erro
+  - Cobertura do back-end: 95,1% das linhas
+  - Resultado final: 7 casos executados e aprovados (testes automatizados)
+
+A US20 foi desenvolvida pela própria QA. Por isso os PRs dela (#116, #117, #118 e #120) foram
+revisados e aprovados pela PO (Mirelle).
+
+----------------------------------------------------------------
+SCRUM-52 [US-12] Remover faltosos
+----------------------------------------------------------------
+Subtarefas: SCRUM-215 (back-end), SCRUM-216 (tela), SCRUM-217 (Gherkin)
+
+CT-US12-01  Sucesso   Falta registrada
+  Dado que o profissional chamou a senha número 1 três vezes
+  Quando a recepção registra a falta da senha número 1
+  Então a situação da senha número 1 é "FALTOSO"
+  E a senha número 1 não aparece na fila do dia da recepção
+  E o paciente da senha número 1 não tem mais senha ativa
+  Issue Jira: SCRUM-52; SCRUM-217
+  Teste automatizado: backend/src/test/resources/features/US12-remover-faltosos.feature (@smoke) · FaltaSenhaControllerTest · PainelRecepcao.test.tsx
+  Resultado obtido: Passou na regressão de 21/12 e no CI #516 da develop.
+  Status: Passou
+  Evidência: CI #516, develop, commit 28a799c
+  Bug aberto: N/A
+
+CT-US12-02  Exceção   Marcação indevida
+  Dado que o profissional chamou a senha número 1 duas vezes
+  Quando a recepção registra a falta da senha número 1
+  Então a recepção recebe o aviso "A senha 001 foi chamada 2 vezes. A falta só pode ser marcada depois de 3 chamadas"
+  E a situação da senha número 1 continua "CHAMADA"
+  E a senha número 1 aparece na fila do dia da recepção
+  Issue Jira: SCRUM-52; SCRUM-217
+  Teste automatizado: backend/src/test/resources/features/US12-remover-faltosos.feature · FaltaSenhaControllerTest · PainelRecepcao.test.tsx
+  Resultado obtido: Passou na regressão de 21/12 e no CI #516 da develop.
+  Status: Passou
+  Evidência: CI #516, develop, commit 28a799c
+  Bug aberto: N/A
+
+----------------------------------------------------------------
+SCRUM-53 [US-20] Auditoria de acessos
+----------------------------------------------------------------
+Subtarefas: SCRUM-211 (registro), SCRUM-212 (consulta), SCRUM-213 (tela), SCRUM-214 (Gherkin)
+
+CT-US20-01  Sucesso   Consulta ao log
+  Dado que houve acessos a dados pessoais de um paciente
+  Quando o gestor filtra o log por data e usuário
+  Então ele vê o usuário, a data, a hora e a ação de cada registro
+  Issue Jira: SCRUM-53; SCRUM-214
+  Teste automatizado: backend/src/test/resources/features/US20-auditoria-de-acessos.feature (@smoke) · RegistroAuditoriaTest · ConsultaAuditoriaTest · Auditoria.test.tsx
+  Resultado obtido: Passou na regressão de 21/12 e no CI #516 da develop.
+  Status: Passou
+  Evidência: CI #516, develop, commit 28a799c
+  Bug aberto: N/A
+
+CT-US20-02  Exceção   Tentativa de alterar log
+  Dado que houve acessos a dados pessoais de um paciente
+  Quando qualquer usuário tenta editar ou apagar um registro do log
+  Então a ação não existe no sistema
+  E o registro continua como estava
+  Issue Jira: SCRUM-53; SCRUM-214
+  Teste automatizado: backend/src/test/resources/features/US20-auditoria-de-acessos.feature · ConsultaAuditoriaTest · Auditoria.test.tsx
+  Resultado obtido: Passou na regressão de 21/12 e no CI #516 da develop. No PostgreSQL local, os
+  gatilhos do script 07 recusaram UPDATE, DELETE e TRUNCATE (21/12, em transação desfeita).
+  Status: Passou
+  Evidência: CI #516, develop, commit 28a799c; docs/devops/backup/resultado-restauracao-2026-12-21.txt (2 de 2 gatilhos)
+  Bug aberto: N/A
+
+----------------------------------------------------------------
+SCRUM-18 [US-25] Gestor remove funcionário
+----------------------------------------------------------------
+Subtarefas: SCRUM-218 (back-end), SCRUM-219 (tela), SCRUM-220 (Gherkin)
+
+CT-US25-01  Sucesso   Remoção com sucesso
+  Dado que sou o gestor da UBS e o profissional está ativo, com um atendimento no histórico
+  Quando removo o profissional e confirmo
+  Então ele perde o acesso ao sistema
+  E ele sai da lista de usuários ativos
+  E o histórico de atendimentos dele é mantido
+  Issue Jira: SCRUM-18; SCRUM-220
+  Teste automatizado: backend/src/test/resources/features/US25-remover-funcionario.feature (@smoke) · RemocaoFuncionarioControllerTest · Funcionarios.test.tsx
+  Resultado obtido: Passou na regressão de 21/12 e no CI #516 da develop.
+  Status: Passou
+  Evidência: CI #516, develop, commit 28a799c
+  Bug aberto: N/A
+
+CT-US25-02  Exceção   Remover o próprio acesso
+  Dado que sou o gestor da UBS com o acesso ativo
+  Quando tento remover o meu próprio usuário
+  Então vejo o aviso "Você não pode remover o seu próprio acesso"
+  E nada é alterado no meu acesso
+  Issue Jira: SCRUM-18; SCRUM-220
+  Teste automatizado: backend/src/test/resources/features/US25-remover-funcionario.feature · RemocaoFuncionarioControllerTest · Funcionarios.test.tsx
+  Resultado obtido: Passou na regressão de 21/12 e no CI #516 da develop.
+  Status: Passou
+  Evidência: CI #516, develop, commit 28a799c
+  Bug aberto: N/A
+
+----------------------------------------------------------------
+Regressão do bug SCRUM-200 [US-17] Canal em tempo real mudo
+----------------------------------------------------------------
+Correção: PR #113
+
+CT-US17-03  Exceção   Canal aberto, mas sem receber nada
+  Dado que acompanho a minha posição na fila
+  Quando o canal em tempo real fica 30 segundos sem receber dados nem o sinal de "estou aqui"
+  Então vejo o aviso "Atualização mais lenta"
+  E a posição passa a ser consultada a cada 15 segundos
+  E vejo quando sou chamado
+  Issue Jira: SCRUM-200
+  Teste automatizado: EscolhaServico.test.tsx (CT-US17-03) · sse.test.ts · US17-fila-em-tempo-real.feature (heartbeat)
+  Resultado obtido: Passou na regressão de 21/12. O teste da tela falha com o código anterior à correção
+  e passa com ela.
+  Status: Passou
+  Evidência: CI #516, develop, commit 28a799c; PR #113
+  Bug aberto: N/A (corrigido)
+
+----------------------------------------------------------------
+BUGS DA SPRINT 5
+----------------------------------------------------------------
+Nenhum bug novo registrado na Sprint 5. O SCRUM-200, achado na Sprint 4, foi corrigido e retestado pelos
+testes automatizados. Não houve reteste manual nas telas até esta data.
