@@ -1,0 +1,183 @@
+RELATÓRIO DE QUALIDADE - RELEASE 3 (R3 - Tempo real e Qualidade) - FilaSUS
+Tarefa: Q11 [QA] Regressão e relatório de qualidade da R3 (SCRUM-209)
+
+----------------------------------------------------------------
+1. IDENTIFICAÇÃO
+----------------------------------------------------------------
+Projeto: FilaSUS - Fila virtual para Unidades Básicas de Saúde
+Equipe: Adrielly Carla Ferreira de Melo, Maria Eduarda da Nóbrega e Mirelle Casimiro Silvino
+QA responsável: Maria Eduarda da Nóbrega
+Release: R3 - Tempo real e Qualidade (versão v0.3.0)
+Sprints cobertas: Sprint 4 (01/12 a 10/12/2026) e Sprint 5 (15/12 a 22/12/2026)
+Versão avaliada: develop, commit ae42000 (CI #530, 21/12/2026)
+Repositório: https://github.com/carla-01/Projeto-gerencia
+Data do relatório: 21/12/2026
+Documentos de apoio: Plano_de_Qualidade v1.5, Plano-de-Teste_v1.5, Casos_de_Teste_Sprint4_FilaSUS.txt,
+Casos_de_Teste_Sprint5_FilaSUS.txt, GP_RiscoBaseadoDefeitos.xlsx, docs/releases/relatorio-pipeline-r3.txt
+
+----------------------------------------------------------------
+2. ESCOPO DA RELEASE
+----------------------------------------------------------------
+Sprint 4:
+US-15 Registrar observação curta (SCRUM-49)
+US-16 Estimativa de espera (SCRUM-50)
+US-17 Fila em tempo real (SCRUM-51)
+Total da Sprint 4: 18 de 18 pontos.
+Sprint 5:
+US-12 Remover faltosos (SCRUM-52) - 3 pontos
+US-20 Auditoria de acessos (SCRUM-53) - 5 pontos
+US-25 Gestor remove funcionário (SCRUM-18) - 3 pontos
+Total da Sprint 5: 11 de 11 pontos.
+Total da R3: 29 pontos em 6 US.
+Bug corrigido: SCRUM-200. Drivers verificados: DA-DES-I1-01 (SCRUM-60), DA-DIS-I1-01 (SCRUM-61) e
+DA-DIS-I3-01 (SCRUM-65).
+
+----------------------------------------------------------------
+3. RESUMO
+----------------------------------------------------------------
+- Regressão R1 a R3: 350 testes no back-end (entre eles 39 cenários do Cucumber) e 155 no front-end,
+  sem falhas. Com o PR #125 entraram mais 5 testes de tela (160), com o CI #530 verde.
+- Cobertura do back-end: 95,1% das linhas (meta Q-01: 60%).
+- Casos de teste da R3: os das 6 US executados e aprovados.
+- Bugs: 2 encontrados na R3 e os 2 corrigidos: SCRUM-200 (médio) e SCRUM-216 (alto, US12 na tela).
+  Nenhum bug crítico ou alto em aberto.
+- Drivers verificados na R3: os 3 atenderam à meta.
+- Conclusão: a R3 está apta para a Review, com as ressalvas da seção 10.
+
+----------------------------------------------------------------
+4. REGRESSÃO (R1 A R3)
+----------------------------------------------------------------
+Camada                          Ferramenta              Resultado em 21/12
+Back-end (regras e API)         JUnit + MockMvc         350 de 350
+  dentro deles, aceite          Cucumber                39 de 39 (16 arquivos .feature)
+Telas                           Vitest                  155 de 155 (15 arquivos)
+Análise do front-end            ESLint e build          sem erro
+Ponta a ponta (@smoke)          Cypress, no CI #516     passou
+Depois do PR #125               CI #530 (todas etapas)  passou
+
+Os testes foram rodados no computador local, com H2. O CI roda o back-end com PostgreSQL 16.
+
+----------------------------------------------------------------
+5. BUGS
+----------------------------------------------------------------
+Bug        Descrição                    Sev.   Encontrado                        Correção   Situação
+SCRUM-200  Canal SSE mudo sem erro      Média  09/12, teste extra da QA no       PR #113    Corrigido
+           (US17)                              driver SCRUM-61
+SCRUM-216  US12 sem o botão "Chamar        Alta   Sprint 5, na demonstração           PR #125    Corrigido
+           novamente" na tela
+
+SCRUM-200 - evidência do defeito: com a conexão aberta e nada chegando, a tela continuava mostrando "Posição 1º"
+depois de mais de 60 s, sem avisar o paciente.
+Correção: depois de 30 s sem dados nem o sinal de "estou aqui", a tela avisa "Atualização mais lenta" e
+passa a consultar a posição a cada 15 s.
+Reteste: CT-US17-03, automatizado; falha no código anterior e passa com a correção. Não houve reteste
+manual na tela nem em rede 4G.
+
+SCRUM-216: o cenário 1 da US12 (registrar a falta após 3 chamadas) só funcionava pela API. Na tela do
+profissional não dava para chamar o mesmo paciente de novo, então a recepção não conseguia registrar a
+falta. Os testes automatizados não pegaram: testam a API e cada tela separada, com o back-end simulado.
+Correção (PR #125): botão "Chamar novamente" com a contagem das chamadas.
+Reteste da QA na tela em 21/12: 3 chamadas, botão desativado na 3ª, contagem mantida ao recarregar e
+falta registrada. Passou.
+
+Bugs da R2 (SCRUM-176, 177, 178 e BUG-06): corrigidos e retestados na Sprint 4.
+Sprint 5: 1 bug encontrado (SCRUM-216).
+
+Comparação entre as releases (bugs encontrados x corrigidos por severidade)
+Release  Crítica  Alta  Média  Baixa  Encontrados  Corrigidos na release  Pontos  Bugs por ponto
+R1       0        1     0      1      2            2                      21      0,10
+R2       0        0     2      2      4            0 (corrigidos na R3)   34      0,12
+R3       0        1     1      0      2            2                      29      0,07
+
+Tendência: a densidade subiu da R1 para a R2 (0,10 para 0,12) e caiu na R3 (0,07; na Sprint 4 era 0,06).
+A meta Q-14 (tendência decrescente) foi atingida na R3.
+
+----------------------------------------------------------------
+6. MÉTRICAS DO PLANO DE QUALIDADE (R1, R2 e R3)
+----------------------------------------------------------------
+ID    Item                         Meta                    R1             R2             R3                     Situação
+Q-01  Cobertura de linhas          >= 60%                  N/A            N/A            95,1%                  Atingida
+Q-02  Bugs críticos/altos abertos  0                       0              0              0                      Atingida
+Q-03  Critérios de aceite          100%                    100% (4 de 4)  100% (9 de 9)  100% (6 de 6)          Atingida
+Q-04  Revisão de código            100%                    100% (12/12)   100% (47/47)   100% (43/43)           Atingida
+Q-05  Estabilidade do pipeline     >= 90%                  71%            95,2%          100%                   Atingida
+Q-06  Execução dos casos           100%                    92% (12/13)    100% (23/23)   100% (12/12)           Atingida
+Q-07  Aprovação dos testes         >= 95%                  100% (12/12)   100%           100% (12/12)           Atingida
+Q-08  Controle de acesso           100% dos 4 perfis       25%            100%           100%                   Atingida
+Q-09  CPF ou senha em texto claro  0                       0              0              0                      Atingida
+Q-10  Resposta no pico (p95)       < 500 ms                N/A            13,82 ms       não medido de novo     -
+Q-11  Atualização em tempo real    <= 5 s                  N/A            N/A            p95 de 349,67 ms       Atingida
+Q-12  Disponibilidade              >= 99%                  N/A            N/A            N/A (homologação local) -
+Q-13  Restauração de backup        <= 1 h; perda <= 24 h   N/A            N/A            restaurado em 5 s      Atingida (ver nota)
+Q-14  Densidade de defeitos        decrescente             0,10           0,12           0,07                   Atingida
+Q-15  Correção de bugs graves      <= 3 dias               1 dia          N/A            corrigido em 21/12     Atingida (ver nota)
+
+Notas:
+- Q-04: PRs #83 a #125 integrados na develop desde 01/12, todos com aprovação (API do GitHub).
+- Q-05: 100% das execuções concluídas da develop, sem contar as canceladas (21 de 21 até a #505,
+  docs/releases/relatorio-pipeline-r3.txt, mais a #516 e a #530).
+- Q-06 e Q-07: 6 casos da Sprint 4 e 6 da Sprint 5 (um de sucesso e um de exceção por US), sem contar
+  os casos de regressão de bugs.
+- Q-08: as rotas do profissional, a falta, a auditoria e a remoção de funcionário têm teste de 403
+  próprio e não estão na matriz do AcessoNegadoPorPerfilTest.
+- Q-13: banco restaurado em 4,7 s e API em 5 s, com 0 registros perdidos
+  (docs/devops/backup/resultado-restauracao-2026-12-21.txt). A perda de até 24 h depende de o backup
+  diário das 22h estar agendado.
+- Q-15: o SCRUM-216 foi achado na demonstração da Sprint 5 e corrigido em 21/12.
+- Q-14: 2 bugs ÷ 29 pontos (Sprint 4: 1 ÷ 18; Sprint 5: 1 ÷ 11).
+
+----------------------------------------------------------------
+7. DRIVERS ARQUITETURAIS
+----------------------------------------------------------------
+DA-DES-I1-01 (SCRUM-60): 200 de 200 pacientes receberam a nova posição. Atendeu.
+DA-DIS-I1-01 (SCRUM-61): posição desatualizada em até 14,5 s (meta 15 s) e canal de volta em 7,5 s
+(meta 30 s). Atendeu; a ressalva (SCRUM-200) foi corrigida na Sprint 5.
+DA-DIS-I3-01 (SCRUM-65): banco apagado e restaurado em 4,7 s (meta 1 h), tabelas iguais antes e depois
+e gatilhos da auditoria preservados. Atendeu.
+
+----------------------------------------------------------------
+8. VERIFICAÇÃO DA DoD POR US
+----------------------------------------------------------------
+Item da DoD                          US-12                US-20                  US-25
+PR revisado e mergeado               Sim (#110, #114,     Sim (#116, #117,       Sim (#111, #112,
+                                     #115, #125)           #118, #120)            #119)
+Critérios validados pela QA          Sim (CT-US12-01, 02) Sim (CT-US20-01, 02)*  Sim (CT-US25-01, 02)
+Testes escritos e passando           Sim                  Sim                    Sim
+CI sem falhas                        Sim (#530)           Sim (#516)             Sim (#516)
+Homologação quando exigida           Local                Local                  Local
+Documentação atualizada              Sim (script 06)      Sim (script 07)        Sim
+Aceite da PO                         Na Review (22/12)    Na Review (22/12)      Na Review (22/12)
+
+** US-12: inclui o PR #125 (SCRUM-216), retestado pela QA na tela.
+* A US-20 foi desenvolvida pela própria QA; os PRs foram revisados pela PO (Mirelle).
+
+As US da Sprint 4 (US-15, US-16 e US-17) foram verificadas no relatório parcial da Sprint 4.
+
+----------------------------------------------------------------
+9. RISCOS
+----------------------------------------------------------------
+- Perda de dados (RSK11): procedimento de backup e restauração testado. Falta confirmar o agendamento
+  diário.
+- LGPD (RSK02): acessos a dados de pacientes agora são registrados e o registro não pode ser alterado.
+  Segue aberto: cartão SUS em texto claro nas tabelas paciente e usuario.
+- A tela de auditoria mostra o paciente só pelo número; a consulta por paciente entrou no backlog (US26,
+  SCRUM-221).
+- Os testes automatizados não cobrem tudo o que o teste manual pega: os bugs da R2, o SCRUM-200 e o
+  SCRUM-216 foram achados fora deles.
+
+----------------------------------------------------------------
+10. PONTOS EM ABERTO E AÇÕES PARA A R4
+----------------------------------------------------------------
+- Fazer o teste manual ponta a ponta das telas de auditoria e de remoção de funcionário.
+- Retestar o SCRUM-200 na tela, com o canal mudo.
+- Colocar as rotas novas na matriz de acesso (Q-08).
+- Medir de novo o pico de entrada na fila (Q-10).
+- Agendar o backup diário no computador de homologação (Q-13).
+
+----------------------------------------------------------------
+11. CONCLUSÃO
+----------------------------------------------------------------
+Critérios de saída do Plano de Teste na R3: os cenários planejados foram executados e passaram, e os
+resultados estão registrados neste relatório. Não há bug crítico ou alto em aberto. A R3 pode ir para a Review.
+
+Maria Eduarda da Nóbrega - QA - 21/12/2026
