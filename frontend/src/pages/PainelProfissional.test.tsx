@@ -432,3 +432,85 @@ describe('US15 - Observação curta ao finalizar', () => {
     expect(screen.getByLabelText('Observação (opcional)')).toHaveValue('Retorno em 30 dias')
   })
 })
+
+describe('US12 - Chamar novamente o paciente que não veio', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    pendenteNoServidor = NADA_PENDENTE
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  /** Senha chamada com a quantidade de chamadas que o back-end devolve (SCRUM-215). */
+  function chamada(quantidadeChamadas: number) {
+    return { mensagem: null, senha: { ...SENHA, quantidadeChamadas } }
+  }
+
+  it('mostra a 1ª chamada e o botão "Chamar novamente" depois de chamar', async () => {
+    simularBackEnd({ status: 200, corpo: chamada(1) })
+    abrirComo('PROFISSIONAL')
+    await chamarProximo()
+    await screen.findByText('007')
+
+    expect(screen.getByText('1ª chamada de 3')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Chamar novamente' })).toBeEnabled()
+  })
+
+  it('chama de novo o mesmo paciente e mostra a 2ª chamada', async () => {
+    const fetch = simularBackEnd({ status: 200, corpo: chamada(1) }, { status: 200, corpo: chamada(2) })
+    abrirComo('PROFISSIONAL')
+    await chamarProximo()
+    await screen.findByText('1ª chamada de 3')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Chamar novamente' }))
+
+    expect(await screen.findByText('2ª chamada de 3')).toBeInTheDocument()
+    const [url, opcoes] = chamadasDaTela(fetch)[1]
+    expect(url).toBe('/api/profissional/chamadas/41/novamente')
+    expect(opcoes?.method).toBe('POST')
+  })
+
+  it('na 3ª chamada desativa o botão e pede para a recepção registrar a falta', async () => {
+    simularBackEnd({ status: 200, corpo: chamada(2) }, { status: 200, corpo: chamada(3) })
+    abrirComo('PROFISSIONAL')
+    await chamarProximo()
+    await screen.findByText('2ª chamada de 3')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Chamar novamente' }))
+
+    expect(await screen.findByText(/Chamado 3 vezes/)).toHaveTextContent(
+      'peça à recepção para registrar a falta',
+    )
+    expect(screen.getByRole('button', { name: 'Chamar novamente' })).toBeDisabled()
+  })
+
+  it('mostra a mensagem do back-end quando ele recusa a nova chamada', async () => {
+    simularBackEnd(
+      { status: 200, corpo: chamada(1) },
+      { status: 409, corpo: { mensagem: 'A senha 007 já foi chamada 3 vezes. Peça à recepção para marcar a falta' } },
+    )
+    abrirComo('PROFISSIONAL')
+    await chamarProximo()
+    await screen.findByText('1ª chamada de 3')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Chamar novamente' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('já foi chamada 3 vezes')
+    expect(screen.getByText('007')).toBeInTheDocument()
+  })
+
+  it('o botão some depois de iniciar o atendimento', async () => {
+    simularBackEnd({ status: 200, corpo: chamada(1) }, { status: 200, corpo: ATENDIMENTO })
+    abrirComo('PROFISSIONAL')
+    await chamarProximo()
+    await screen.findByText('1ª chamada de 3')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Iniciar atendimento' }))
+    await screen.findByText(/Em atendimento desde/)
+
+    expect(screen.queryByRole('button', { name: 'Chamar novamente' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/chamada de 3/)).not.toBeInTheDocument()
+  })
+})

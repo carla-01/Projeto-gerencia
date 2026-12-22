@@ -8,9 +8,10 @@ import {
 } from '../services/atendimento'
 import type { Atendimento, SenhaEmAndamento } from '../services/atendimento'
 import { fazerLogout } from '../services/auth'
-import { ErroChamada, chamarProximo } from '../services/chamada'
+import { ErroChamada, chamarNovamente, chamarProximo } from '../services/chamada'
 import type { SenhaChamada } from '../services/chamada'
 import type { PrioridadeSenha } from '../services/checkIn'
+import { CHAMADAS_PARA_FALTA } from '../services/recepcao'
 import './PainelProfissional.css'
 
 /** 7 vira "007", como no painel de senhas. */
@@ -46,6 +47,14 @@ function textoPrioridade(prioridade: PrioridadeSenha): string {
     return 'Urgência'
   }
   return ''
+}
+
+/** "2ª chamada de 3"; na 3ª, o pedido para a recepção registrar a falta (US12). */
+function textoChamadas(chamadas: number): string {
+  if (chamadas >= CHAMADAS_PARA_FALTA) {
+    return 'Chamado ' + CHAMADAS_PARA_FALTA + ' vezes. Se o paciente não vier, peça à recepção para registrar a falta.'
+  }
+  return chamadas + 'ª chamada de ' + CHAMADAS_PARA_FALTA
 }
 
 function IconeChamada() {
@@ -113,6 +122,10 @@ function CaixaObservacao({ valor, desativada, onMudar }: PropsCaixaObservacao) {
  *
  * Com o atendimento em andamento, aparece a caixa de observação curta, opcional, com até 500
  * caracteres (US15 - SCRUM-187). Finalizar sem escrever nada funciona como antes.
+ *
+ * Se o paciente chamado não aparece, "Chamar novamente" chama o mesmo paciente de novo, até 3
+ * vezes, e a tela mostra qual chamada é (US12 - SCRUM-216). Depois da 3ª, o botão fica
+ * desativado e a recepção pode registrar a falta.
  */
 export default function PainelProfissional() {
   const navigate = useNavigate()
@@ -216,6 +229,28 @@ export default function PainelProfissional() {
     }
   }
 
+  /** Chama de novo o paciente que não apareceu (US12 - SCRUM-216). */
+  async function chamarDeNovo() {
+    if (senha === null) {
+      return
+    }
+    setErro('')
+    setAviso('')
+    setProcessando(true)
+    try {
+      const resultado = await chamarNovamente(senha.id)
+      if (resultado.senha !== null) {
+        setSenha(resultado.senha)
+      }
+      if (resultado.mensagem !== null) {
+        setAviso(resultado.mensagem)
+      }
+    } catch (e) {
+      tratarErro(e)
+    }
+    setProcessando(false)
+  }
+
   async function mudarAtendimento(acao: (senhaId: number) => Promise<Atendimento>) {
     if (senha === null) {
       return
@@ -244,6 +279,13 @@ export default function PainelProfissional() {
     situacao = atendimento.status
   }
   const emAtendimento = situacao === 'EM_ATENDIMENTO'
+  // Chamado e ainda sem iniciar: dá para chamar de novo (US12).
+  const aguardandoPaciente = situacao === 'CHAMADA'
+  let chamadas = 0
+  if (senha !== null && senha.quantidadeChamadas !== undefined) {
+    chamadas = senha.quantidadeChamadas
+  }
+  const chegouNoLimite = chamadas >= CHAMADAS_PARA_FALTA
   const observacaoPassouDoLimite = observacao.length > TAMANHO_MAXIMO_OBSERVACAO
 
   let textoBotao = 'Chamar próximo'
@@ -306,6 +348,11 @@ export default function PainelProfissional() {
               {senha.prioridade !== 'NENHUMA' && (
                 <span className="profissional-selo">{textoPrioridade(senha.prioridade)}</span>
               )}
+              {aguardandoPaciente && chamadas > 0 && (
+                <p className="profissional-chamadas" role="status">
+                  {textoChamadas(chamadas)}
+                </p>
+              )}
 
               {atendimento !== null && atendimento.status === 'EM_ATENDIMENTO' && (
                 <p className="profissional-situacao">
@@ -330,6 +377,16 @@ export default function PainelProfissional() {
 
               {situacao !== 'ATENDIDA' && (
                 <div className="profissional-acoes">
+                  {aguardandoPaciente && (
+                    <button
+                      type="button"
+                      className="profissional-novamente"
+                      disabled={processando || chegouNoLimite}
+                      onClick={chamarDeNovo}
+                    >
+                      Chamar novamente
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="profissional-iniciar"
