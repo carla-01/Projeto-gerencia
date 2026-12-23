@@ -1,0 +1,176 @@
+FILASUS v0.3.0 - R3 - TEMPO REAL E QUALIDADE
+Data: 22/12/2026
+PO + DevOps: Mirelle Casimiro Silvino
+SM: Adrielly Carla Ferreira de Melo
+QA: Maria Eduarda da Nóbrega
+
+================================================================
+OBJETIVOS DAS SPRINTS
+================================================================
+Sprint 4 (01/12 a 10/12): O paciente acompanha a posição e a estimativa de
+espera em tempo real, e o profissional registra uma observação ao finalizar
+o atendimento.
+
+Resultado: objetivo atingido. As 3 histórias planejadas foram entregues e
+aceitas pela PO (18 de 18 pontos).
+
+Sprint 5 (15/12 a 22/12, encurtada pelo recesso): A fila descarta faltosos,
+todo acesso a dado pessoal fica auditado e o gestor remove o acesso de quem
+saiu da UBS.
+
+Resultado: objetivo atingido. As 3 histórias planejadas foram entregues e
+aceitas pela PO (11 de 11 pontos; a US12 com ressalva).
+
+================================================================
+HISTÓRIAS ENTREGUES
+================================================================
+SCRUM-49 [US-15] Registrar observação curta (2 pts) - Sprint 4
+  Responsável: Mirelle Casimiro Silvino
+  Ao finalizar o atendimento, o profissional registra uma observação de até
+  500 caracteres, com contador; acima do limite o sistema impede.
+
+SCRUM-50 [US-16] Estimativa de espera (8 pts) - Sprint 4
+  Responsável: Maria Eduarda da Nóbrega
+  O paciente vê "Estimativa: cerca de X min", calculada pela média móvel do
+  tempo de atendimento do serviço; sem atendimentos no dia, aparece
+  "Estimativa indisponível no momento".
+
+SCRUM-51 [US-17] Fila em tempo real (8 pts) - Sprint 4
+  Responsável: Adrielly Carla Ferreira de Melo
+  A posição do paciente atualiza sozinha pelo canal SSE quando alguém é
+  chamado. Se o canal cai, a tela consulta a cada 15 s, mostra "Atualização
+  mais lenta" e reconecta sozinha.
+
+SCRUM-52 [US-12] Remover faltosos (3 pts) - Sprint 5
+  Responsável: Mirelle Casimiro Silvino
+  O profissional chama de novo o paciente que não apareceu ("Chamar
+  novamente", com a contagem de 1 a 3 chamadas). Depois da 3ª chamada, a
+  recepção marca a falta e ele sai da fila. Para quem ainda não foi chamado
+  3 vezes, a opção fica desabilitada.
+
+SCRUM-53 [US-20] Auditoria de acessos (5 pts) - Sprint 5
+  Responsável: Maria Eduarda da Nóbrega
+  Cada leitura ou alteração de dados de paciente fica registrada. O gestor
+  filtra o log por data e usuário e vê usuário, data, hora e ação; o banco
+  recusa editar ou apagar o log.
+
+SCRUM-18 [US-25] Gestor remove funcionário (3 pts) - Sprint 5
+  Responsável: Adrielly Carla Ferreira de Melo
+  O gestor remove o acesso de quem saiu da UBS; o funcionário sai da lista de
+  ativos e o histórico de atendimentos dele é mantido. O gestor não consegue
+  remover o próprio acesso.
+
+================================================================
+NÃO CONCLUÍDAS E PARA ONDE FORAM
+================================================================
+- Nenhuma história da Sprint 4 ou da Sprint 5 ficou sem concluir.
+- Ressalva da US12: a falta fica registrada, mas a contagem nos indicadores
+  depende da US19 (SCRUM-55), que está na Sprint 6 (R4).
+- Feedback da revisão da US20: a tela de auditoria mostra o paciente só pelo
+  número. A consulta dos acessos de um paciente específico entrou no backlog
+  como US26 (SCRUM-221, R4).
+- Driver SCRUM-64 (relatório do gestor) fica para a R4, com a US18.
+- A melhoria da US06 (informar o próximo horário de abertura) continua no
+  backlog.
+
+================================================================
+INFRAESTRUTURA E DOCUMENTAÇÃO
+================================================================
+- Cobertura de testes com JaCoCo (mínimo de 60% de linhas, meta Q-01) e
+  análise estática com SpotBugs no CI (SCRUM-181). Cobertura do back-end na
+  develop: 95,1%.
+- Refatoração do front-end: cliente único da API e hook da posição na fila
+  (SCRUM-185). Redesign da área do paciente (SCRUM-199).
+- Driver DA-DES-I1-01 (posição em tempo real): 200 de 200 pacientes
+  receberam a nova posição pelo SSE, com p95 de 71,51 ms (meta 5 s). Atendeu
+  (docs/qa/carga/).
+- Driver DA-DIS-I1-01 (queda do canal em tempo real): posição no máximo
+  14,5 s desatualizada (meta 15 s) e canal de volta em 7,5 s (meta 30 s).
+  Atendeu, com a ressalva do canal mudo, que virou o SCRUM-200
+  (docs/devops/queda/).
+- Driver DA-DIS-I3-01 (perda de dados do banco): backup diário com pg_dump e
+  restauração com pg_restore. Com o banco apagado, ele voltou em 4,7 s e a
+  API em 5 s (meta 1 hora), sem perder registros e com os gatilhos do log de
+  auditoria restaurados. Atendeu (docs/devops/backup-e-restauracao.txt e
+  docs/devops/backup/).
+- Relatório do pipeline da R3 (docs/releases/relatorio-pipeline-r3.txt).
+- Relatório de qualidade da R3, com a regressão da R1 à R3 e as métricas do
+  Plano de Qualidade (docs/releases/Relatorio_de_Qualidade_R3_FilaSUS.txt),
+  e casos de teste da Sprint 5 (docs/qa/).
+- Plano da release, priorização do backlog, casos de teste, atas e métricas
+  das sprints.
+
+================================================================
+CORREÇÕES
+================================================================
+- SCRUM-177: a "Fila do dia" da recepção mostra as senhas do dia, com
+  número, nome, serviço, situação e prioridade.
+- SCRUM-178: a senha não fica mais presa em chamada ou em atendimento; o
+  sistema grava quem chamou e a tela do profissional recupera o paciente
+  pendente.
+- SCRUM-176: GET /actuator/health responde sem login, como diz a
+  documentação de homologação.
+- SCRUM-200: a tela do paciente percebe quando o canal em tempo real fica
+  mudo sem dar erro e passa a consultar a posição.
+- SCRUM-216 (US12): a tela do profissional não tinha como chamar de novo o
+  mesmo paciente, então a falta só podia ser registrada pela API. Achado na
+  demonstração da Sprint 5 e corrigido no PR #125 com o botão "Chamar
+  novamente"; retestado pela QA na tela em 21/12.
+- SCRUM-198 era o mesmo defeito da SCRUM-177 e foi fechada como duplicada.
+
+================================================================
+PROBLEMAS CONHECIDOS
+================================================================
+- O job de smoke do CI às vezes não consegue subir o back-end em 5 minutos
+  (execuções #438 e #502); a reexecução passa sem mudança de código.
+- O CI avisa que actions/checkout, setup-java e setup-node usam o Node 20,
+  que está sendo descontinuado.
+- O mvn spring-boot:run não acha a classe principal em um computador cuja
+  pasta do projeto tem acento no caminho; subir pelo .jar funciona.
+- Observação do PR #102 (SCRUM-177): quando o profissional chama alguém, a
+  "Fila do dia" da recepção pode só mudar ao recarregar a página. Não entrou
+  na regressão da R3; fica para conferir na R4.
+- O cartão SUS ainda fica em texto claro nas tabelas paciente e usuario
+  (risco RSK02).
+- O backup diário das 22h ainda não está agendado no computador de
+  homologação; sem ele, a perda máxima de 24 h não é garantida (Q-13).
+- O SCRUM-200 foi retestado só pelo teste automatizado; falta o reteste na
+  tela com o canal mudo.
+
+================================================================
+MÉTRICAS
+================================================================
+Pontos planejados: 29 (Sprint 4: 18; Sprint 5: 11)
+Pontos entregues: 29 aceitos (Sprint 4: 18; Sprint 5: 11). Velocidade da
+Sprint 5: 11 pontos (sprint curta de 8 dias)
+Bugs encontrados x corrigidos na R3: 2 x 5. Encontrados: SCRUM-200 (médio,
+no teste do driver SCRUM-61) e SCRUM-216 (alto, na demonstração da Sprint
+5), os dois corrigidos. Corrigidos também os 3 bugs que vieram da R2
+(SCRUM-176, 177 e 178). Nenhum bug Crítico ou Alto em aberto
+Densidade de defeitos: 0,07 bug por ponto (R1: 0,10; R2: 0,12), tendência
+decrescente (meta Q-14)
+Testes automatizados: 350 testes no back-end (entre eles 39 cenários
+Cucumber) e 160 no front-end, todos passando, mais 3 arquivos de cenários
+@smoke no Cypress (develop, commit ae42000, CI #530, 21/12; relatório de
+qualidade da R3). Cobertura do back-end: 95,1%
+Pull requests integrados na develop desde a v0.2.0: 45 (até o commit
+95d0060, 22/12), todos revisados e aprovados antes do merge
+Execuções de CI e taxa de sucesso (01/12 a 21/12): 172 execuções, 121 com
+sucesso (70,3%); sem contar as canceladas, 96,0%. Na develop: 21 de 21
+(100%) até a #505, e as execuções #516 e #530 também passaram
+
+================================================================
+COMO RODAR ESTA VERSÃO
+================================================================
+Seguir docs/devops/homologacao.txt (ambiente local; não há deploy em
+nuvem). Instalação das ferramentas e scripts do banco (01 a 07) em
+docs/devops/ambiente-de-desenvolvimento.txt. Backup e restauração do banco
+em docs/devops/backup-e-restauracao.txt.
+
+================================================================
+PRÓXIMA RELEASE
+================================================================
+R4 - Gestão e Demo Day (Sprint 6 em diante, Planning em 02/02/2027)
+PO + DevOps: Adrielly Carla Ferreira de Melo
+SM: Maria Eduarda da Nóbrega
+QA: Mirelle Casimiro Silvino
