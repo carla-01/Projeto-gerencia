@@ -1,0 +1,168 @@
+ATA DA SPRINT PLANNING - SPRINT 5
+FilaSUS · Gerência de Projetos (UEPB, 2026.2)
+
+Data: 15/12/2026
+Horário: 20:00h
+Local: Google Meet
+Facilitação: Adrielly Carla Ferreira de Melo (Scrum Master)
+Product Owner + DevOps: Mirelle Casimiro Silvino
+QA: Maria Eduarda da Nóbrega
+Presentes: Adrielly, Maria Eduarda e Mirelle
+Período da sprint: 15/12/2026 a 22/12/2026 (última sprint da R3, encurtada pelo recesso).
+A Sprint 5 foi aberta no Jira em 13/12.
+
+----------------------------------------------------------------
+1. PAUTA
+----------------------------------------------------------------
+- Ações da retrospectiva da Sprint 4
+- Capacidade do time e confirmação do escopo pela PO
+- Apresentação das histórias pela PO, em ordem de prioridade (repriorização da SCRUM-180)
+- Bug SCRUM-200 e driver arquitetural da sprint
+- Estimativa e confirmação dos responsáveis
+- Plano de testes da Sprint 5 (QA)
+- Definição do Sprint Goal
+- Fechamento da R3: regressão final, release notes da v0.3.0 e Retrospectiva da release
+- Definition of Done
+- Revisão dos riscos
+
+----------------------------------------------------------------
+2. SPRINT GOAL
+----------------------------------------------------------------
+O gestor remove o acesso de quem saiu da UBS e consulta a auditoria de acessos, a
+recepção remove os faltosos, e a R3 fecha com a versão v0.3.0.
+
+----------------------------------------------------------------
+3. SPRINT BACKLOG - HISTÓRIAS
+----------------------------------------------------------------
+Chave     História                                       Pontos  Responsável     Revisa o PR
+SCRUM-53  [US-20] Auditoria de acessos                   5       Maria Eduarda   Mirelle
+SCRUM-18  [US-25] Gestor remove funcionário              3       Adrielly        Maria Eduarda
+SCRUM-52  [US-12] Remover faltosos                       3       Mirelle         Maria Eduarda
+
+Total planejado: 11 story points.
+Capacidade: velocidade média de 18,25 pontos nas Sprints 1 a 4 (21, 15, 19 e 18). A
+Sprint 5 tem 8 dias contra 10 da Sprint 4, então a capacidade proporcional fica em
+cerca de 12 pontos (SCRUM-180). Os 11 pontos cabem e deixam folga para o bug SCRUM-200,
+a regressão final e as release notes da v0.3.0.
+Ordem das histórias (SCRUM-180): US20 e US25 (prioridade Alta) protegem os dados dos
+pacientes (LGPD, RSK02); a US12 (Média) é eficiência da fila e é a primeira a sair se a
+capacidade apertar.
+Os PRs das histórias são revisados pela QA (Maria Eduarda). A US20 é da própria QA, que
+não revisa o próprio código; por isso o PR dela é revisado pela PO (Mirelle).
+A PO + DevOps fica com uma única história (US12), como na Sprint 4.
+Definition of Ready conferida nas três histórias: formato "Eu como... preciso... de
+modo que...", critérios de aceite em Gherkin, pontos estimados, prioridade definida,
+dependências identificadas e cabem na sprint.
+
+Subtarefas da US25 (SCRUM-18): SCRUM-218 back-end para desativar o acesso do
+  funcionário · SCRUM-219 botão "Remover" na lista do gestor · SCRUM-220 cenários
+  Gherkin
+Subtarefa da US12 (SCRUM-52): SCRUM-215 back-end da marcação de faltoso.
+
+----------------------------------------------------------------
+4. BUG E DRIVER ARQUITETURAL
+----------------------------------------------------------------
+Bug (bugs não recebem story points):
+Chave      Bug                                                 Sev.   Responsável  Revisa o PR
+SCRUM-200  Tela do paciente não percebe quando o canal em      Média  Adrielly     Maria Eduarda
+           tempo real fica mudo
+
+O SCRUM-200 é o primeiro item da Sprint 5 (repriorização da SCRUM-180). Correção
+proposta pela QA no SCRUM-61: considerar o canal caído quando passar um tempo sem
+receber o heartbeat do back-end.
+
+Driver Arquitetural 3, sem pontos:
+- SCRUM-65 Perda de dados do banco (Mirelle, PR revisado pela Maria Eduarda): medir a
+  restauração do backup (Q-13 do Plano de Qualidade, DA-DIS-I3-01).
+
+----------------------------------------------------------------
+5. DEPENDÊNCIAS IDENTIFICADAS
+----------------------------------------------------------------
+- US-20 usa o registro de acesso negado da US02 (SCRUM-124) e precisa passar a
+  registrar também os acessos permitidos a dados de pacientes. Só o gestor consulta
+  (US03).
+- US-25 depende do cadastro de funcionários da US03 (SCRUM-15) e do controle de acesso
+  por JWT da US02: o token do funcionário removido precisa parar de valer.
+- US-12 depende da chamada da US13 e do status CHAMADA corrigido na SCRUM-178. A
+  contagem de faltas nos indicadores fica para a US19 (R4); na R3 a falta só é
+  registrada. A atualização da "Fila do dia" quando o profissional chama alguém entra
+  no refinamento da US12.
+- SCRUM-200 mexe no canal em tempo real da US17 (frontend/src/services/sse.ts e
+  hooks/usePosicaoNaFila.ts).
+
+----------------------------------------------------------------
+6. AÇÕES DA RETROSPECTIVA DA SPRINT 4
+----------------------------------------------------------------
+Ação                                                    Responsável     Jira       Situação
+Cada história vai para Concluído assim que a última     Adrielly        criada     Na Sprint 5
+  subtarefa entra e a PO aceita
+PR aberto há mais de 24 horas é cobrado na daily e no   Adrielly        criada     Na Sprint 5
+  grupo no mesmo dia
+Toda tarefa da sprint com responsável e revisora no     Mirelle         criada     Na Planning:
+  card; mudança de responsável registrada no card                                  cards com
+                                                                                   "Revisa o PR"
+Revisora confere a chave do Jira no começo de cada      Maria Eduarda   criada     Na Sprint 5
+  commit e o título do PR no padrão do modelo
+
+Combinado da Retro para a sprint curta: a primeira subtarefa de cada US tem PR até a
+daily de 16/12.
+As ações são acompanhadas nas dailies e conferidas na Retrospectiva de 22/12.
+
+----------------------------------------------------------------
+7. TAREFAS DE PAPEL NA SPRINT
+----------------------------------------------------------------
+PO + DevOps (Mirelle): SCRUM-201 (T20) plano da Sprint 5 e Sprint Goal, SCRUM-202 (T21)
+  refinamento da Sprint 6 e repriorização, SCRUM-204 (T22) release notes e fechamento
+  da R3 (v0.3.0) e SCRUM-205 (T23) relatório do pipeline da R3
+SM (Adrielly): SCRUM-206 (S06) cerimônias, atas e métricas da Sprint 5 e SCRUM-207
+  (S07) Retrospectiva de release da R3
+QA (Maria Eduarda): SCRUM-208 (Q10) plano de testes e casos da Sprint 5 e SCRUM-209
+  (Q11) regressão e relatório de qualidade da R3
+
+----------------------------------------------------------------
+8. PAPÉIS DA RELEASE 3
+----------------------------------------------------------------
+PO + DevOps: Mirelle · Scrum Master: Adrielly · QA: Maria Eduarda
+Dev Team: as três integrantes.
+A passagem de papéis para a R4 acontece na Retrospectiva de 22/12.
+
+----------------------------------------------------------------
+9. QUALIDADE E DEFINITION OF DONE
+----------------------------------------------------------------
+- A QA apresentou o plano de testes da Sprint 5 (SCRUM-208): as 3 histórias, o bug
+  SCRUM-200 e a regressão final da R1 à R3 (SCRUM-209), com casos de teste derivados do
+  Gherkin e automatizados no CI, sempre com dados fictícios.
+- Critério de saída: todos os casos executados e nenhum bug Crítico ou Alto aberto.
+- Definition of Done: a mesma da R2 e da Sprint 4, na planilha online (link em
+  docs/po/definition-of-done.txt). Em cada história, a QA registra a conferência da DoD
+  em comentário no card do Jira antes de a história ir para Concluído e antes do aceite
+  da PO.
+- A homologação continua local (docs/devops/homologacao.txt); o aceite das histórias é
+  feito nela.
+
+----------------------------------------------------------------
+10. RISCOS
+----------------------------------------------------------------
+Riscos revisados (docs/sm/registro-de-riscos.txt). Nenhum valor mudou em relação a
+10/12.
+Atenção da sprint:
+- RSK07 (sobrecarga): sprint curta (8 dias), com o fechamento da R3 junto das
+  histórias; o gatilho aconteceu nas quatro sprints anteriores.
+- RSK02 (vazamento de dados de saúde): a US20 e a US25 tratam do acesso aos dados dos
+  pacientes.
+- RSK06 (internet instável na UBS): o SCRUM-200 trata o canal em tempo real que fica
+  mudo sem erro.
+- RSK11 (perda de dados do ambiente): o driver SCRUM-65 mede a restauração do backup.
+- RSK13 (regressão entre histórias no merge): a US12 e a US20 mexem nas rotas da
+  recepção e no registro de acessos, e o SCRUM-200 mexe no hook da posição na fila.
+
+----------------------------------------------------------------
+11. ACOMPANHAMENTO DA SPRINT
+----------------------------------------------------------------
+- Dailies às segundas e quartas, às 20h: 16/12 e 21/12.
+- PR da primeira subtarefa de cada US até a daily de 16/12; a SM confere nas dailies.
+- PR aberto há mais de 24 horas é cobrado na daily e no grupo no mesmo dia.
+- Impedimentos com sinalizador no Jira e em sprint-5/registro-de-impedimentos-sprint-5.txt.
+- Burndown acompanhado pela SM durante a sprint.
+- Review e Retrospectiva da Sprint 5 e da R3 em 22/12, com as release notes da v0.3.0
+  (SCRUM-204) e a passagem de papéis para a R4.

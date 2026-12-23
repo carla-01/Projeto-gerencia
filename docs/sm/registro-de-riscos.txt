@@ -126,3 +126,34 @@ RSK14  (novo) Dependência de hospedagem gratuita   -                 -         
          atendimento; a precisão ainda não foi medida com dados reais.
   RSK13: sem mudança. Gatilho não aconteceu: CI verde na develop, mesmo com a US16, a
          US17 e a SCRUM-199 mexendo na mesma tela da área do paciente.
+
+15/12 · Planning da Sprint 5 · todos · acompanhamento: Adrielly (SM da R3)
+  Reavaliado em 15/12: nenhum valor mudou em relação a 10/12 (ata da Planning da
+  Sprint 5, item 10).
+  Atenção da sprint:
+  RSK07: sprint curta (8 dias), com o fechamento da R3 junto das histórias; o gatilho
+         aconteceu nas quatro sprints anteriores.
+  RSK02: a US20 (auditoria de acessos) e a US25 (remover funcionário) tratam do acesso
+         aos dados dos pacientes.
+  RSK06: o SCRUM-200 trata o canal em tempo real que fica mudo sem erro.
+  RSK11: o driver SCRUM-65 mede a restauração do backup do banco.
+  RSK13: a US12 e a US20 mexem nas rotas da recepção e no registro de acessos, e o
+         SCRUM-200 mexe no hook da posição na fila.
+
+22/12 · Review e Retrospectiva da Sprint 5 e fim da R3 · todos · acompanhamento: Adrielly (SM da R3)
+  Reavaliado em 22/12 (confirmado pelo time na Retrospectiva):
+  RSK07: sem mudança (4 x 4 = 16). Gatilho aconteceu pela quinta sprint seguida: a
+         develop ficou sem merge de 10/12 a 21/12, e os 18 PRs da sprint entraram em
+         21/12 e 22/12. Ação: revisora suplente quando o PR passa de 24 horas e ponto
+         de corte no meio da Sprint 6 (ata da Retro da Sprint 5, item 3).
+  RSK11: sem mudança (2 x 4 = 8). O driver SCRUM-65 restaurou o banco em 4,7 s sem
+         perda de registros, mas o backup diário das 22h ainda precisa ser agendado no
+         computador de homologação.
+  RSK06: sem mudança (3 x 4 = 12). O SCRUM-200 foi corrigido e retestado pelos testes
+         automatizados; falta o reteste manual na tela e em rede 4G.
+  RSK02: sem mudança (2 x 5 = 10). A US20 registra os acessos a dados de pacientes e a
+         US25 remove o acesso de quem sai da UBS; o cartão SUS em texto claro segue em
+         aberto (relatório de qualidade da R3).
+  RSK13: sem mudança. Gatilho não aconteceu: CI verde na develop, mesmo com 16 merges
+         em 21/12 e as US12 e US20 mexendo nas rotas da recepção.
+  Na R4 o acompanhamento dos riscos passa para a Maria Eduarda (SM da R4).

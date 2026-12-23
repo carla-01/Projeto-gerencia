@@ -1,0 +1,113 @@
+MÉTRICAS - SPRINT 5
+FilaSUS · Gerência de Projetos (UEPB, 2026.2)
+Responsável: Adrielly Carla Ferreira de Melo (Scrum Master)
+
+Fontes: quadro e relatórios do Jira (burndown e velocidade), git e GitHub (PRs, commits
+e merges de 13/12 a 22/12), relatório do pipeline da R3 e relatório de qualidade da R3.
+
+----------------------------------------------------------------
+1. NÚMEROS
+----------------------------------------------------------------
+Pontos planejados: 11
+Pontos entregues: 11 (US20 5 + US25 3 + US12 3), conforme o burndown do Jira
+Velocidade da Sprint 5: 11 pontos, numa sprint de 8 dias. Relatório de velocidade do
+  Jira, com a Sprint 5 já concluída: Sprint 1 = 21 de 21, Sprint 2 = 15 de 15, Sprint 3
+  = 19 de 19, Sprint 4 = 18 de 18 e Sprint 5 = 11 de 11. Média das Sprints 1 a 5: 16,8;
+  média das sprints inteiras (1 a 4): 18,25. O Jira mostra "Média: 14" porque conta
+  também a Sprint 0, com 0 pontos.
+Capacidade calculada na Planning: cerca de 12 pontos (18,25 x 8/10, SCRUM-180).
+  Entregue: 11 (100% do planejado, 92% da capacidade).
+Histórias planejadas x integradas: 3 x 3, com todas as subtarefas integradas na
+  develop (US20 4/4, US25 3/3, US12 3/3, mais o PR #125 da correção do SCRUM-216)
+Outros itens da sprint em Concluído: bug SCRUM-200, bug SCRUM-216, driver SCRUM-65 e
+  as tarefas de papel SCRUM-201, 202, 204, 205, 206, 207, 208 e 209
+Bugs planejados x corrigidos: 1 x 1 (SCRUM-200, PR #113)
+Bugs encontrados na sprint: 1, corrigido no mesmo dia: SCRUM-216 (Alta), a tela do
+  profissional não deixava chamar a mesma senha de novo e a falta da US12 só podia ser
+  registrada pela API. Achado na demonstração de 21/12, corrigido no PR #125 (aberto às
+  21h21 e integrado às 21h40) e retestado pela QA na tela.
+  Q-02 (bugs Críticos ou Altos em aberto): 0. Densidade de defeitos: 1 bug / 11 pontos
+  = 0,09 bug por ponto (Sprint 4: 0,06; R3: 2 / 29 = 0,07).
+Testes automatizados (develop, CI #530): 350 testes no back-end (39 cenários Cucumber
+  em 16 features), 160 testes no front-end e os cenários @smoke no Cypress. Cobertura
+  de linhas do back-end: 95,1% (meta Q-01: 60%). Na Sprint 4 eram 305 testes no
+  back-end (31 cenários) e 136 no front-end.
+Driver Arquitetural 3 (SCRUM-65, DA-DIS-I3-01): atendido. Banco restaurado em 4,7 s e
+  API de volta em 5 s (meta 1 h), 0 registros perdidos
+Impedimentos: 0 registrados, nenhum card com flag no Jira
+Pull requests integrados na develop durante a sprint: 18 (PRs #110 a #127), todos com 1
+  aprovação, mais os PRs de fechamento de 22/12 (release notes da v0.3.0, documentos da
+  SM e retrospectiva da R3).
+Tempo até o merge (ação da Retro da Sprint 4, PR aberto há mais de 24 horas cobrado no
+  mesmo dia): 12 de 18 PRs (67%) em até 24 h. Acima de 24 h: #110 (aberto em 13/12,
+  quase 8 dias), #111 (66,7 h), #112 (66,5 h), #113 (66,4 h), #114 (64,5 h) e #115
+  (64,3 h). Os PRs abertos em 21/12 foram revisados em menos de 3 horas, exceto o #126
+  e o #127 (abertos às 21h30 e integrados às 12h51 de 22/12).
+Commits na develop na sprint (sem contar merges): 35, todos com a chave do Jira. Fora
+  do padrão "SCRUM-XX tipo(escopo): descrição": 7, com a chave dentro do escopo
+  ("docs(SCRUM-208): ..." e "docs(SCRUM-209): ...").
+Títulos de PR fora do padrão: 7 de 18. Com o nome da branch: #110, #114 e #115
+  ("feature/scrum 215 backend faltoso"); sem a chave do Jira: #116, #117, #118 e #120
+  ("[US-20] ...").
+Execuções da CI na Sprint 5 (relatório do pipeline da R3, #457 a #505): 49 execuções,
+  37 verdes, 0 com falha no resultado final e 12 canceladas (100% das concluídas). Só
+  na develop: 10 execuções, 5 verdes, 0 falhas e 5 canceladas. Depois do relatório, a
+  #516 e a #530 (merge do PR #125) também ficaram verdes.
+
+----------------------------------------------------------------
+2. ENTREGA DAS HISTÓRIAS
+----------------------------------------------------------------
+História        Dev             Pontos  PRs integrados                Revisão     Último merge
+SCRUM-53 US20   Maria Eduarda   5       #116, #117, #118 e #120       Mirelle     21/12 18h56
+SCRUM-18 US25   Adrielly        3       #111, #112 e #119             M. Eduarda  21/12 20h40
+SCRUM-52 US12   Mirelle         3       #110, #114, #115 e #125       M. Eduarda  21/12 21h40
+
+As três histórias foram para Concluído depois do último merge e do aceite da PO. A US20
+é da própria QA, e os PRs dela foram revisados pela PO, como previsto na Planning.
+
+Outros itens da sprint:
+Item                                Responsável     PR            Revisão     Merge
+SCRUM-200 bug canal mudo            Adrielly        #113          M. Eduarda  21/12 17h04
+SCRUM-216 bug "Chamar novamente"    Mirelle         #125          M. Eduarda  21/12 21h40
+SCRUM-65 driver perda de dados      Mirelle         #121          M. Eduarda  21/12 20h43
+SCRUM-201 plano da Sprint 5         Mirelle         #122          M. Eduarda  21/12 20h43
+SCRUM-202 refinamento da Sprint 6   Mirelle         #123          M. Eduarda  21/12 20h44
+SCRUM-205 relatório do pipeline     Mirelle         #124          M. Eduarda  21/12 20h44
+SCRUM-208 casos de teste            Maria Eduarda   #126          Mirelle     22/12 12h51
+SCRUM-209 relatório de qualidade    Maria Eduarda   #127          Mirelle     22/12 12h51
+
+PRs integrados por dia:
+  21/12: 16   22/12: 2 (até a Review)
+  (15 a 20/12: nenhum; o último merge antes da sprint foi em 10/12)
+
+----------------------------------------------------------------
+3. BURNDOWN E VELOCIDADE
+----------------------------------------------------------------
+Print do burndown: docs/sm/sprints/sprint-5/burndown-sprint-5.png
+Print da velocidade: docs/sm/sprints/sprint-5/velocidade-sprint-5.png
+
+----------------------------------------------------------------
+4. INTERPRETAÇÃO
+----------------------------------------------------------------
+- O trabalho restante ficou em 11 pontos de 15/12 até 21/12 e caiu para 0 no fim da
+  sprint, quando as três histórias foram para Concluído depois dos merges de 21/12 e
+  do aceite da PO. O burndown ficou acima da linha ideal a sprint inteira.
+- A linha ideal desce cerca de 1,4 ponto por dia (11 pontos em 8 dias). Em 18/12 a
+  ideal estava perto de 7 pontos e o trabalho restante ainda era 11.
+- O código existia antes do burndown cair: a SCRUM-215 tinha PR aberto desde 13/12 e as
+  subtarefas da US25 e o SCRUM-200 desde 18/12. Os PRs esperaram de 64 horas a quase 8
+  dias pela revisão, com o fim de semana no meio, e só entraram em 21/12.
+- Comparação com as sprints anteriores: PRs nos dois últimos dias foram 64% na Sprint
+  2, 84% na Sprint 3, 52% na Sprint 4 e 100% na Sprint 5 (18 de 18). Com 8 dias e uma
+  só daily no meio (16/12), não houve um segundo ponto de conferência antes de 21/12.
+- Combinado da Planning (primeira subtarefa com PR até a daily de 16/12): não cumprido,
+  0 de 3. Detalhe em registro-dailies-sprint-5.txt (daily 1).
+- A velocidade de 11 pontos ficou igual ao planejado. Cortar o escopo na proporção dos
+  dias (cerca de 12) foi suficiente para entregar as três histórias, o bug SCRUM-200, o
+  driver SCRUM-65 e o fechamento da R3.
+- Qualidade: 1 bug novo (SCRUM-216, Alta), achado na demonstração e corrigido no mesmo
+  dia. Os testes automatizados não pegaram o defeito porque testam a API e cada tela
+  separada, com o back-end simulado.
+- Ajuste proposto para a R4: revisora suplente quando o PR passa de 24 horas, ponto de
+  corte no meio da Sprint 6 e teste manual ponta a ponta antes da demonstração (ver
+  plano de ação da Retrospectiva e docs/sm/retro-release-r3.txt).
