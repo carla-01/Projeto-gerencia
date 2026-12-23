@@ -78,8 +78,12 @@ public class EntradaFilaSteps {
     private Paciente paciente;
     private MvcResult resposta;
 
-    /** Apaga só o que o cenário criou, para não atrapalhar os outros testes. */
-    @After
+    /**
+     * Apaga só o que o cenário criou, para não atrapalhar os outros testes.
+     * A ordem menor que a padrão (10000) faz este hook rodar por último: ele apaga senhas e serviços,
+     * que os dados criados por outros passos (atendimentos, profissionais) ainda referenciam.
+     */
+    @After(order = 5000)
     public void limparDados() {
         senhaRepository.deleteAll();
         configuracaoServicoRepository.deleteAll();

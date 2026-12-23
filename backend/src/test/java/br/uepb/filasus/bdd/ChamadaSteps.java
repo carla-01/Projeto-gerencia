@@ -169,6 +169,16 @@ public class ChamadaSteps {
         assertEquals(1, senhaRepository.count());
     }
 
+    /** Profissional do cenário, usado também pelos passos da US12 (FaltaSteps). */
+    Usuario profissional() {
+        return profissional;
+    }
+
+    /** Login do paciente da senha, usado também pelos passos da US12 (FaltaSteps). */
+    Usuario loginDoPaciente(int numero) {
+        return logins.get(numero);
+    }
+
     /** Paciente com login e uma senha de hoje no setor do profissional. */
     private void criarSenha(int numero, StatusSenha situacao, Prioridade prioridade) {
         String chave = "cpf-paciente-bdd-us13-" + numero;

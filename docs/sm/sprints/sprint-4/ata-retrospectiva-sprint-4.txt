@@ -1,0 +1,112 @@
+ATA DA RETROSPECTIVA - SPRINT 4
+FilaSUS · Gerência de Projetos (UEPB, 2026.2)
+
+Pontos levantados pela SM a partir do git, dos PRs e das dailies e confirmados pelo
+time na Retrospectiva, junto com o plano de ação.
+
+Data: 10/12/2026
+Facilitação: Adrielly Carla Ferreira de Melo (Scrum Master)
+Local: sala de aula
+Presentes: Adrielly, Maria Eduarda e Mirelle
+
+----------------------------------------------------------------
+1. O QUE FOI BEM
+----------------------------------------------------------------
+- Sprint Goal atingido: 3 histórias e 18 pontos entregues, com todas as subtarefas
+  integradas, acima da capacidade calculada na Planning (cerca de 15); a US15 não
+  precisou sair para a Sprint 5.
+- Os três bugs da R2 corrigidos (SCRUM-176, 177 e 178) e os dois drivers da US17
+  atendidos (SCRUM-60, p95 = 71,51 ms; SCRUM-61, posição no máximo 14,5 s desatualizada
+  e reconexão em 7,5 s).
+- Nenhum bug Crítico ou Alto (Q-02 = 0).
+- Revisão com efeito: no PR #87 a QA pediu mudança e achou um defeito real (a consulta
+  periódica parava para todas as senhas quando um canal caía), corrigido no mesmo dia.
+  No teste do SCRUM-61 a QA achou o caso do canal mudo, que virou bug para a Sprint 5.
+- Menos concentração no fim do que na Sprint 3: 11 dos 21 PRs entraram no último dia
+  de trabalho (09/12), contra 21 dos 25 nos dois últimos dias da Sprint 3.
+- A PO + DevOps pegou uma única história (US15), como combinado.
+- As histórias só foram para Concluído depois do último merge.
+- CI verde na develop a sprint inteira (0 falhas); o CI passou a mostrar cobertura e
+  análise estática (SCRUM-181).
+- Ata da Planning e registros da SM commitados durante a sprint, não só no fim
+  (SCRUM-118).
+
+----------------------------------------------------------------
+2. O QUE MELHORAR
+----------------------------------------------------------------
+- O burndown ficou em 18 pontos até a noite de 09/12: as três histórias foram para
+  Concluído no mesmo dia, véspera da Review (RSK07 pela quarta sprint seguida).
+- Primeira subtarefa (ação da Retro da Sprint 3): 1 de 3 histórias com o PR aberto até
+  03/12. A US17 abriu o primeiro PR em 06/12 e a US16 em 07/12.
+- Revisão em até 24 horas (SCRUM-197): 15 de 21 PRs. Os PRs #83 a #85 esperaram de 47 a
+  72 horas e os #93 a #95 de 29 a 42 horas.
+- Entregas na véspera da Review: SCRUM-177, SCRUM-60 e SCRUM-61 integrados na noite de
+  09/12.
+- Tarefas da QA ainda em andamento na véspera da Review: SCRUM-183 (plano de testes da
+  Sprint 4) e SCRUM-184 (regressão ampliada), enquanto a QA também fez o SCRUM-177, o
+  SCRUM-61 e a SCRUM-199 na última noite (RSK07).
+- Revisoras diferentes do planejado: os PRs dos bugs SCRUM-176 e 178 e do SCRUM-60
+  foram revisados pela Maria Eduarda (a Planning previa a Adrielly e a Mirelle).
+- Trabalho fora do plano: a SCRUM-199 (redesign da área do paciente) entrou na última
+  noite e teve três execuções da CI com falha na branch antes do merge.
+- Padrão de mensagens e títulos: 2 dos 43 commits fora do padrão ("fix(recepcao):
+  SCRUM-177 ..." e "fix(testes): limpar dados ...", sem a chave), e títulos de PR como
+  "refactor/scrum 185 refatoracao front" e "Fix/scrum 177 fila do dia" (SCRUM-117).
+
+----------------------------------------------------------------
+3. PLANO DE AÇÃO (cada ação vira uma tarefa no Jira)
+----------------------------------------------------------------
+Ações, responsáveis e prazos confirmados pelo time em 10/12:
+
+Ação                                                    Responsável     Prazo   Chave
+Cada história vai para Concluído assim que a última     Adrielly (SM)   22/12   a criar
+  subtarefa entra e a PO aceita, para o burndown cair
+  durante a sprint; a SM confere nas dailies
+PR aberto há mais de 24 horas é cobrado na daily e no   Adrielly (SM)   22/12   a criar
+  grupo no mesmo dia (continuação da SCRUM-197)
+Toda tarefa da sprint (drivers e itens fora do plano)   Mirelle (PO)    15/12   a criar
+  com responsável e revisora no card; mudança de
+  responsável é registrada no card
+Revisora confere a chave do Jira no começo de cada      Maria Eduarda   22/12   a criar
+  commit e o título do PR no padrão do modelo             (QA)
+
+A Sprint 5 tem só 6 dias úteis (15/12 a 22/12): a primeira subtarefa de cada US deve
+ser integrada até a daily de 16/12.
+As tarefas são criadas na Sprint 5 em 15/12 e acompanhadas pela SM.
+
+----------------------------------------------------------------
+4. AÇÕES DA RETROSPECTIVA ANTERIOR (SPRINT 3)
+----------------------------------------------------------------
+Ação                                         Chave      Situação       Evidência
+PR aberto recebe a revisão em até 24 horas   SCRUM-197  Parcial        15 de 21 PRs (71%)
+  (revisora marcada no card)                                             revisados em até
+                                                                         24 h
+Quem acumula PO e DevOps pega no máximo      -          Cumprida       Mirelle ficou só
+  uma história na sprint                                                 com a US15
+PR da primeira subtarefa de cada US aberto   -          Não cumprida   1 de 3 histórias
+  até 03/12 e integrado até a daily de 07/12                             (só a US15)
+
+Ações da Sprint 1 ainda acompanhadas:
+- SCRUM-117 (usar sempre o modelo de PR): parcial; títulos fora do padrão nos PRs #84,
+  #85, #88, #91, #96 e #102.
+- SCRUM-118 (subir atas no dia da cerimônia): parcial; a ata da Planning subiu em 09/12
+  (PR #99), antes do fim da sprint, mas não no dia 01/12.
+
+----------------------------------------------------------------
+5. RISCOS ACOMPANHADOS
+----------------------------------------------------------------
+- RSK07: gatilho acionado pela quarta sprint seguida (burndown parado até a véspera da
+  Review).
+- RSK10: proposta P 3 -> 2. O teste com 200 conexões SSE (SCRUM-60) atendeu o driver
+  DA-DES-I1-01 com p95 = 71,51 ms.
+- RSK06: sem mudança. O SCRUM-61 atendeu, mas o caso do canal mudo mostra que a rede
+  instável ainda pode deixar o paciente sem aviso; o bug entra na Sprint 5.
+- RSK13: gatilho não aconteceu: CI verde na develop, mesmo com a US16, a US17 e a
+  SCRUM-199 mexendo na mesma tela da área do paciente.
+Detalhes em docs/sm/registro-de-riscos.txt.
+
+----------------------------------------------------------------
+6. PAPÉIS
+----------------------------------------------------------------
+Sem mudança: a R3 continua na Sprint 5 com PO + DevOps Mirelle, SM Adrielly e QA Maria
+Eduarda. A passagem de papéis para a R4 acontece na Retrospectiva de 22/12.

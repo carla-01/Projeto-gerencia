@@ -1,0 +1,144 @@
+ATA DA RETROSPECTIVA - SPRINT 5 (FIM DA RELEASE 3)
+FilaSUS · Gerência de Projetos (UEPB, 2026.2)
+
+Pontos levantados pela SM a partir do git, dos PRs e das dailies e confirmados pelo
+time na Retrospectiva, junto com o plano de ação. A retrospectiva da release inteira
+(R1 a R3) está em docs/sm/retro-release-r3.txt (SCRUM-207).
+
+Data: 22/12/2026
+Facilitação: Adrielly Carla Ferreira de Melo (Scrum Master)
+Local: sala de aula
+Presentes: Adrielly, Maria Eduarda e Mirelle
+
+----------------------------------------------------------------
+1. O QUE FOI BEM
+----------------------------------------------------------------
+- Sprint Goal atingido: 3 histórias e 11 de 11 pontos, com todas as subtarefas
+  integradas, numa sprint de 8 dias.
+- O escopo foi cortado na proporção dos dias (capacidade de cerca de 12) e coube: as
+  três histórias, o bug SCRUM-200, o driver SCRUM-65 e o fechamento da R3 (plano,
+  refinamento da Sprint 6, relatório do pipeline, relatório de qualidade e release
+  notes da v0.3.0).
+- O bug SCRUM-216 (Alta) foi achado na demonstração da US12, corrigido em 19 minutos
+  (PR #125) e retestado pela QA na tela no mesmo dia. Nenhum bug Crítico ou Alto em
+  aberto (Q-02 = 0).
+- Driver SCRUM-65 atendido: banco restaurado em 4,7 s (meta 1 h), sem perda de
+  registros.
+- CI sem falha na develop a sprint inteira; cobertura do back-end em 95,1%.
+- Os 35 commits da sprint têm a chave do Jira.
+- A PO + DevOps ficou com uma única história (US12), e as revisões seguiram o card: a
+  QA revisou as US12 e US25 e o SCRUM-200, e a PO revisou a US20, que é da QA.
+- Os PRs abertos em 21/12 foram revisados em menos de 3 horas.
+
+----------------------------------------------------------------
+2. O QUE MELHORAR
+----------------------------------------------------------------
+- A develop ficou 11 dias sem merge (10/12 a 21/12), e os 18 PRs da sprint entraram em
+  21/12 e 22/12. O burndown ficou em 11 pontos até 21/12 (RSK07 pela quinta sprint
+  seguida).
+- PRs esperando revisão: o #110 ficou aberto quase 8 dias e os #111 a #115 de 64 a 67
+  horas, com o fim de semana no meio, e ninguém cobrou no grupo nesse período.
+- Primeira subtarefa: 0 de 3 histórias com PR até a daily de 16/12.
+- Com uma só daily no meio da sprint (16/12), não houve um segundo ponto para corrigir
+  o rumo antes de 21/12.
+- O SCRUM-216 passou pelos testes automatizados, que testam a API e cada tela separada
+  com o back-end simulado; só a demonstração pegou o defeito.
+- O plano da própria Sprint 5 (SCRUM-201) e os documentos da SM só foram integrados no
+  fim (SCRUM-118).
+- Padrão de títulos e mensagens: 7 de 18 títulos de PR fora do padrão (#110, #114 e
+  #115 com o nome da branch; #116, #117, #118 e #120 sem a chave) e 7 de 35 commits
+  com a chave dentro do escopo ("docs(SCRUM-209): ...").
+
+----------------------------------------------------------------
+3. PLANO DE AÇÃO PARA A R4 (cada ação vira uma tarefa no Jira)
+----------------------------------------------------------------
+Ações, responsáveis e prazos confirmados pelo time em 22/12. São as mesmas da
+retrospectiva da release (docs/sm/retro-release-r3.txt, item 4):
+
+Ação                                                    Responsável     Prazo
+Revisora suplente no card: se a revisora não revisar o  Maria Eduarda   02/02
+  PR em 24 horas, a suplente revisa no mesmo dia          (SM da R4)
+Check no CI que recusa PR sem a chave do Jira no título  Adrielly        02/02
+  (substitui a conferência manual da SCRUM-117)            (DevOps da R4)
+Cada história com uma subtarefa integrada até 05/02,    Maria Eduarda   11/02
+  antes do Carnaval; na aula de 11/02 a história sem      (SM da R4) e
+  merge recebe flag no Jira e a PO decide se reduz o      Adrielly (PO)
+  escopo
+Teste manual ponta a ponta de cada história na           Mirelle         15/02
+  homologação antes de ela ir para Concluído              (QA da R4)
+Atas e registros da SM em um PR por cerimônia, aberto    Maria Eduarda   16/02
+  no dia dela (continuação da SCRUM-118)                  (SM da R4)
+
+As tarefas foram criadas no Jira em 22/12, no backlog da Sprint 6, e são acompanhadas
+pela SM da R4 nas dailies.
+
+----------------------------------------------------------------
+4. AÇÕES DA RETROSPECTIVA ANTERIOR (SPRINT 4)
+----------------------------------------------------------------
+Ação                                         Situação       Evidência
+Cada história vai para Concluído assim que   Cumprida       As 3 histórias foram para
+  a última subtarefa entra e a PO aceita                      Concluído depois do último
+                                                              merge e do aceite, mas os
+                                                              merges só entraram em 21/12
+PR aberto há mais de 24 horas é cobrado na   Não cumprida   6 de 18 PRs ficaram mais de
+  daily e no grupo no mesmo dia                               24 h abertos (#110 a #115)
+Toda tarefa com responsável e revisora no    Cumprida       Cards com "Revisa o PR" desde
+  card; mudança registrada no card                            a Planning; revisões feitas
+                                                              por quem estava no card
+Revisora confere a chave do Jira no começo   Parcial        35 de 35 commits com a chave
+  de cada commit e o título do PR                             (7 fora do padrão) e 7 de 18
+                                                              títulos fora do padrão
+Combinado da Planning: primeira subtarefa    Não cumprida   0 de 3 histórias na daily de
+  com PR até a daily de 16/12                                 16/12
+
+Ações da Sprint 1 ainda acompanhadas:
+- SCRUM-117 (usar sempre o modelo de PR): parcial; segue na R4 como check no CI.
+- SCRUM-118 (subir atas no dia da cerimônia): parcial; segue na R4 com um PR por
+  cerimônia.
+
+----------------------------------------------------------------
+5. RISCOS ACOMPANHADOS
+----------------------------------------------------------------
+- RSK07: gatilho acionado pela quinta sprint seguida (develop sem merge de 10/12 a
+  21/12 e burndown parado até o fim).
+- RSK11: o driver SCRUM-65 testou a restauração (4,7 s), mas o backup diário das 22h
+  ainda precisa ser agendado no computador de homologação; sem mudança de valor.
+- RSK06: o SCRUM-200 foi corrigido e retestado pelos testes automatizados; falta o
+  reteste manual na tela e em rede 4G; sem mudança de valor.
+- RSK02: os acessos a dados de pacientes passaram a ser registrados (US20) e o acesso
+  de quem sai da UBS é removido (US25); o cartão SUS em texto claro segue em aberto
+  (relatório de qualidade da R3).
+- RSK13: gatilho não aconteceu: CI verde na develop, mesmo com 16 merges em 21/12.
+Detalhes em docs/sm/registro-de-riscos.txt.
+
+----------------------------------------------------------------
+6. PASSAGEM DOS PAPÉIS PARA A R4
+----------------------------------------------------------------
+Papéis da Release 4, a partir da Planning da Sprint 6 (02/02/2027):
+  PO + DevOps: Adrielly · Scrum Master: Maria Eduarda · QA: Mirelle
+
+A Adrielly (SM da R3) passa à Maria Eduarda:
+- docs/sm: calendário de cerimônias, acordos de trabalho, registro de riscos e
+  registros de impedimentos (próximo número: IMP-07).
+- Modelo das atas, dailies e métricas em docs/sm/sprints/sprint-5/.
+- As ações do plano de ação acima, criadas no Jira, para acompanhar nas dailies.
+- Os riscos em atenção: RSK07 (sobrecarga, cinco sprints seguidas), RSK13 e RSK11
+  (agendamento do backup).
+- A planilha da Definition of Done, com as colunas da Sprint 5 e da Release 3
+  preenchidas.
+
+A Mirelle (PO + DevOps da R3) passa à Adrielly:
+- O backlog repriorizado para a R4 e a proposta da Sprint 6 com 19 pontos
+  (docs/po/priorizacao-do-backlog.txt, entrada de 22/12, SCRUM-202).
+- O pipeline e o relatório do pipeline da R3 (docs/releases/relatorio-pipeline-r3.txt)
+  e o backup do banco (docs/devops/backup/).
+
+A Maria Eduarda (QA da R3) passa à Mirelle:
+- O Plano de Teste v1.5, o Plano de Qualidade v1.5 e os casos de teste das Sprints 4
+  e 5 (docs/qa/).
+- Os pontos em aberto do relatório de qualidade da R3: teste manual ponta a ponta das
+  telas de auditoria e de remoção de funcionário, reteste do SCRUM-200 na tela, rotas
+  novas na matriz de acesso (Q-08), nova medida do pico de entrada (Q-10) e
+  agendamento do backup (Q-13).
+
+Os papéis da R4 estão no README.md (seção Papéis por release).

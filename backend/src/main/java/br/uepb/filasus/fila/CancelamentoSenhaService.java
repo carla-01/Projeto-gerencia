@@ -2,6 +2,7 @@ package br.uepb.filasus.fila;
 
 import java.util.Optional;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,10 +23,13 @@ public class CancelamentoSenhaService {
 
     private final PacienteRepository pacienteRepository;
     private final SenhaRepository senhaRepository;
+    private final ApplicationEventPublisher eventos;
 
-    public CancelamentoSenhaService(PacienteRepository pacienteRepository, SenhaRepository senhaRepository) {
+    public CancelamentoSenhaService(PacienteRepository pacienteRepository, SenhaRepository senhaRepository,
+                                    ApplicationEventPublisher eventos) {
         this.pacienteRepository = pacienteRepository;
         this.senhaRepository = senhaRepository;
+        this.eventos = eventos;
     }
 
     /** Cancela a senha do paciente logado (usuarioId vem do token). */
@@ -58,6 +62,8 @@ public class CancelamentoSenhaService {
 
         senha.setStatus(StatusSenha.CANCELADA);
         senhaRepository.save(senha);
+        // Quem estava atrás anda uma posição (US-17).
+        eventos.publishEvent(new FilaAlteradaEvent(senha.getServico().getId()));
         return new SenhaResponse(senha);
     }
 }

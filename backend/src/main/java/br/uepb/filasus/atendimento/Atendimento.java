@@ -23,12 +23,18 @@ import jakarta.persistence.UniqueConstraint;
  * Guarda quem atendeu e os horários de início (iniciado_em) e fim (finalizado_em),
  * usados para medir o tempo de atendimento (US-16 e US-18). A UNIQUE (senha_id)
  * impede abrir dois atendimentos para a mesma senha.
+ *
+ * A observação curta é gravada ao finalizar (US-15 - SCRUM-186) e só aparece nas rotas
+ * do profissional de saúde.
  */
 @Entity
 @Table(name = "atendimento",
     uniqueConstraints = @UniqueConstraint(name = "uk_atendimento_senha", columnNames = "senha_id"),
     indexes = @Index(name = "ix_atendimento_profissional", columnList = "profissional_id"))
 public class Atendimento {
+
+    /** Limite da observação curta (US-15), igual ao VARCHAR(500) do script do banco. */
+    public static final int TAMANHO_MAXIMO_OBSERVACAO = 500;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -49,8 +55,8 @@ public class Atendimento {
     @Column(name = "finalizado_em")
     private Instant finalizadoEm;
 
-    /** Observação curta do profissional (US-15). */
-    @Column(length = 255)
+    /** Observação curta do profissional (US-15). Nula quando ele não escreve nada. */
+    @Column(length = TAMANHO_MAXIMO_OBSERVACAO)
     private String observacao;
 
     /** Construtor vazio exigido pelo JPA. */
@@ -89,5 +95,9 @@ public class Atendimento {
 
     public String getObservacao() {
         return observacao;
+    }
+
+    public void setObservacao(String observacao) {
+        this.observacao = observacao;
     }
 }

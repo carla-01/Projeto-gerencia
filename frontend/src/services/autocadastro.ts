@@ -4,6 +4,7 @@
  * Chama o POST /pacientes/autocadastro do back-end. A rota é pública:
  * quem está se cadastrando ainda não tem login.
  */
+import { requisitar } from './api'
 
 export type Prioridade = 'NENHUMA' | 'IDOSO' | 'GESTANTE' | 'PCD'
 
@@ -57,16 +58,12 @@ export async function autocadastrar(dados: DadosAutocadastro): Promise<CadastroC
     aceiteTermo: dados.aceiteTermo,
   }
 
-  let resposta: Response
-  try {
-    resposta = await fetch('/pacientes/autocadastro', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(corpo),
-    })
-  } catch {
-    throw new ErroAutocadastro('Não foi possível conectar ao servidor. Tente de novo.')
-  }
+  const resposta = await requisitar('/pacientes/autocadastro', {
+    metodo: 'POST',
+    corpo: corpo,
+    autenticada: false,
+    criarErro: (_falha, mensagem) => new ErroAutocadastro(mensagem),
+  })
 
   if (resposta.status === 400 || resposta.status === 409) {
     // O back-end manda { "campo": "cpf", "mensagem": "CPF inválido" } ou só { "mensagem": "..." }.

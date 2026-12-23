@@ -2,12 +2,17 @@ package br.uepb.filasus.atendimento;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import br.uepb.filasus.fila.FilaAlteradaEvent;
 import br.uepb.filasus.fila.ProfissionalSemSetorException;
 import br.uepb.filasus.fila.Senha;
 import br.uepb.filasus.fila.SenhaChamadaResponse;
@@ -24,6 +29,8 @@ import br.uepb.filasus.usuario.UsuarioRepository;
  * passa para EM_ATENDIMENTO.
  * Finalizar: a senha precisa estar EM_ATENDIMENTO. Grava finalizado_em e a senha passa
  * para ATENDIDA, saindo da fila (Cenário 1). Finalizar sem iniciar é recusado (Cenário 2).
+ * Ao finalizar, o profissional pode deixar uma observação curta (US-15 - SCRUM-186). O limite de
+ * 500 caracteres é conferido na rota (FinalizarAtendimentoRequest).
  *
  * O profissional só mexe nas senhas dos seus setores; as outras são tratadas como inexistentes.
  */
@@ -42,13 +49,16 @@ public class AtendimentoService {
     private final SenhaRepository senhaRepository;
     private final AtendimentoRepository atendimentoRepository;
     private final Clock clock;
+    private final ApplicationEventPublisher eventos;
 
     public AtendimentoService(UsuarioRepository usuarioRepository, SenhaRepository senhaRepository,
-                              AtendimentoRepository atendimentoRepository, Clock clock) {
+                              AtendimentoRepository atendimentoRepository, Clock clock,
+                              ApplicationEventPublisher eventos) {
         this.usuarioRepository = usuarioRepository;
         this.senhaRepository = senhaRepository;
         this.atendimentoRepository = atendimentoRepository;
         this.clock = clock;
+        this.eventos = eventos;
     }
 
     /** Inicia o atendimento da senha chamada. profissionalId vem do token. */
@@ -75,12 +85,16 @@ public class AtendimentoService {
             new Atendimento(emAtendimento, profissional, Instant.now(clock)));
         log.info("Atendimento id={} da senha id={} iniciado pelo profissional id={}",
             atendimento.getId(), senhaId, profissionalId);
+        eventos.publishEvent(new FilaAlteradaEvent(emAtendimento.getServico().getId()));
         return new AtendimentoResponse(atendimento);
     }
 
-    /** Finaliza o atendimento iniciado. profissionalId vem do token. */
+    /**
+     * Finaliza o atendimento iniciado e grava a observação curta (US-15). Observação vazia ou só
+     * com espaços é gravada como nula. profissionalId vem do token.
+     */
     @Transactional
-    public AtendimentoResponse finalizar(Long profissionalId, Long senhaId) {
+    public AtendimentoResponse finalizar(Long profissionalId, Long senhaId, String observacao) {
         Usuario profissional = buscarProfissional(profissionalId);
         Senha senha = buscarSenhaDoSetor(profissional, senhaId);
 
@@ -100,8 +114,12 @@ public class AtendimentoService {
         // Com ATENDIDA a senha sai da fila e libera o paciente para tirar outra (STATUS_ATIVOS).
         senha.setStatus(StatusSenha.ATENDIDA);
         atendimento.setFinalizadoEm(Instant.now(clock));
-        log.info("Atendimento id={} da senha id={} finalizado pelo profissional id={}",
-            atendimento.getId(), senhaId, profissionalId);
+        atendimento.setObservacao(limpar(observacao));
+        // A senha sai da fila e o canal do paciente é fechado (US-17).
+        eventos.publishEvent(new FilaAlteradaEvent(senha.getServico().getId()));
+        // A observação pode ter informação de saúde: o log diz só se ela foi escrita.
+        log.info("Atendimento id={} da senha id={} finalizado pelo profissional id={} (observação: {})",
+            atendimento.getId(), senhaId, profissionalId, atendimento.getObservacao() == null ? "não" : "sim");
         return new AtendimentoResponse(atendimento);
     }
 
@@ -117,6 +135,33 @@ public class AtendimentoService {
             .map(AtendimentoResponse::new)
             .orElse(null);
         return new SenhaEmAndamentoResponse(new SenhaChamadaResponse(senha), atendimento);
+    }
+
+    /**
+     * Paciente que o profissional chamou ou começou a atender hoje e ainda não finalizou (SCRUM-178).
+     * A tela consulta ao abrir, em qualquer computador ou navegador, para ele iniciar ou finalizar
+     * esse atendimento (CT-US14-03). Vazio quando não há nada pendente.
+     */
+    @Transactional(readOnly = true)
+    public Optional<SenhaEmAndamentoResponse> pendente(Long profissionalId) {
+        buscarProfissional(profissionalId);
+        List<Senha> pendentes = senhaRepository.pendentesDoProfissional(profissionalId, LocalDate.now(clock));
+        if (pendentes.isEmpty()) {
+            return Optional.empty();
+        }
+        Senha senha = pendentes.get(0);
+        AtendimentoResponse atendimento = atendimentoRepository.findBySenha_Id(senha.getId())
+            .map(AtendimentoResponse::new)
+            .orElse(null);
+        return Optional.of(new SenhaEmAndamentoResponse(new SenhaChamadaResponse(senha), atendimento));
+    }
+
+    /** Tira os espaços das pontas; texto vazio vira nulo. */
+    private static String limpar(String observacao) {
+        if (observacao == null || observacao.isBlank()) {
+            return null;
+        }
+        return observacao.strip();
     }
 
     private Usuario buscarProfissional(Long profissionalId) {

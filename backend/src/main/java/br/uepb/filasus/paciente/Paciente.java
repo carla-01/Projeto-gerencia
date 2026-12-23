@@ -2,9 +2,11 @@ package br.uepb.filasus.paciente;
 
 import java.time.Instant;
 
+import br.uepb.filasus.auditoria.ColetorDeAcessos;
 import br.uepb.filasus.usuario.Usuario;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
@@ -27,8 +29,11 @@ import jakarta.persistence.Table;
  * No autocadastro (US-04), usuario é o login do próprio paciente.
  * Quem a recepção cadastra (US-05) não tem login: usuario fica nulo e
  * cadastradoPor guarda a recepcionista que fez o cadastro.
+ *
+ * Toda leitura ou gravação entra no log de acessos (US20), pelo ColetorDeAcessos.
  */
 @Entity
+@EntityListeners(ColetorDeAcessos.class)
 @Table(name = "paciente")
 public class Paciente {
 

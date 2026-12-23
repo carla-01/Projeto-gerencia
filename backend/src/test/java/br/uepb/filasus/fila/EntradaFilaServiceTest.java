@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.PlatformTransactionManager;
 
@@ -51,6 +52,9 @@ class EntradaFilaServiceTest {
     @Mock
     private PlatformTransactionManager transactionManager;
 
+    @Mock
+    private ApplicationEventPublisher eventos;
+
     private EntradaFilaService entradaFilaService;
     private Servico servico;
     private Paciente paciente;
@@ -60,7 +64,7 @@ class EntradaFilaServiceTest {
         // FilaService de verdade, com os repositórios simulados: fila das 07:00 às 17:00 e 40 senhas.
         FilaService filaService = new FilaService(configuracaoServicoRepository, senhaRepository, RELOGIO);
         entradaFilaService = new EntradaFilaService(pacienteRepository, servicoRepository,
-            senhaRepository, filaService, RELOGIO, transactionManager);
+            senhaRepository, filaService, RELOGIO, transactionManager, eventos);
         servico = new Servico("Clínico");
         paciente = new Paciente("Paciente Fictício", "cpf-hash", "cpf-cifrado", Prioridade.NENHUMA, Instant.now());
 

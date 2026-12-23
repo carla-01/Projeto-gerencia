@@ -12,9 +12,13 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import br.uepb.filasus.paciente.Paciente;
+import br.uepb.filasus.usuario.Usuario;
 
 /** Acesso à tabela "senha". */
 public interface SenhaRepository extends JpaRepository<Senha, Long> {
+
+    /** Chamadas sem o paciente aparecer para a recepção poder marcar a falta (US-12 - SCRUM-215). */
+    int CHAMADAS_PARA_FALTA = 3;
 
     /** Status de quem ainda espera ser chamado: conta na posição e pode fazer check-in ou mudar de prioridade. */
     List<StatusSenha> STATUS_NA_FILA = List.of(StatusSenha.AGUARDANDO, StatusSenha.PRESENTE);
@@ -34,6 +38,10 @@ public interface SenhaRepository extends JpaRepository<Senha, Long> {
     int maiorNumeroDoDia(@Param("servico") Servico servico, @Param("dataRef") LocalDate dataRef);
 
     long countByServicoAndDataRef(Servico servico, LocalDate dataRef);
+
+    /** Id do serviço da senha, sem carregar a senha: agrupa os canais em tempo real (US-17). */
+    @Query("select s.servico.id from Senha s where s.id = :id")
+    Optional<Long> buscarServicoId(@Param("id") Long id);
 
     Optional<Senha> findFirstByPacienteAndServicoAndDataRefAndStatusIn(
         Paciente paciente, Servico servico, LocalDate dataRef, Collection<StatusSenha> status);
@@ -59,13 +67,29 @@ public interface SenhaRepository extends JpaRepository<Senha, Long> {
     List<Senha> findByServicoAndDataRefAndStatusIn(Servico servico, LocalDate dataRef, Collection<StatusSenha> status);
 
     /**
-     * Chama a senha (US-13) só se ela ainda estiver PRESENTE. Devolve 1 quando chamou e 0 quando
-     * outro profissional chegou antes, para duas pessoas não chamarem o mesmo paciente.
+     * Chama a senha (US-13) só se ela ainda estiver PRESENTE e grava quem chamou (SCRUM-178).
+     * Devolve 1 quando chamou e 0 quando outro profissional chegou antes, para duas pessoas não
+     * chamarem o mesmo paciente.
      */
     @Modifying(clearAutomatically = true)
-    @Query("update Senha s set s.status = br.uepb.filasus.fila.StatusSenha.CHAMADA, s.chamadaEm = :em "
+    @Query("update Senha s set s.status = br.uepb.filasus.fila.StatusSenha.CHAMADA, s.chamadaEm = :em, "
+        + "s.chamadaPor = :profissional, s.quantidadeChamadas = 1 "
         + "where s.id = :id and s.status = br.uepb.filasus.fila.StatusSenha.PRESENTE")
-    int chamarSePresente(@Param("id") Long id, @Param("em") Instant em);
+    int chamarSePresente(@Param("id") Long id, @Param("em") Instant em, @Param("profissional") Usuario profissional);
+
+    /**
+     * Pacientes que o profissional deixou pendentes no dia (SCRUM-178), do chamado há mais tempo
+     * para o mais recente: senha CHAMADA por ele e ainda não iniciada, ou senha EM_ATENDIMENTO
+     * com o atendimento aberto por ele. Quem inicia o atendimento passa a ser o responsável, mesmo
+     * que outro profissional tenha chamado.
+     */
+    @Query("select s from Senha s where s.dataRef = :dataRef and ("
+        + "(s.status = br.uepb.filasus.fila.StatusSenha.CHAMADA and s.chamadaPor.id = :profissionalId) "
+        + "or (s.status = br.uepb.filasus.fila.StatusSenha.EM_ATENDIMENTO and exists ("
+        + "select a.id from Atendimento a where a.senha = s and a.profissional.id = :profissionalId))) "
+        + "order by s.chamadaEm asc, s.id asc")
+    List<Senha> pendentesDoProfissional(@Param("profissionalId") Long profissionalId,
+                                        @Param("dataRef") LocalDate dataRef);
 
     /**
      * Passa a senha para EM_ATENDIMENTO (US-14 - SCRUM-167) só se ela ainda estiver CHAMADA.
@@ -76,6 +100,29 @@ public interface SenhaRepository extends JpaRepository<Senha, Long> {
     @Query("update Senha s set s.status = br.uepb.filasus.fila.StatusSenha.EM_ATENDIMENTO "
         + "where s.id = :id and s.status = br.uepb.filasus.fila.StatusSenha.CHAMADA")
     int iniciarAtendimentoSeChamada(@Param("id") Long id);
+
+    /**
+     * "Chamar novamente" (US-12 - SCRUM-215): soma 1 nas chamadas só se a senha ainda estiver
+     * CHAMADA pelo mesmo profissional e com menos de 3 chamadas. Devolve 1 quando contou e 0
+     * quando não pôde, para dois cliques juntos não passarem de 3.
+     */
+    @Modifying(clearAutomatically = true)
+    @Query("update Senha s set s.quantidadeChamadas = s.quantidadeChamadas + 1 "
+        + "where s.id = :id and s.status = br.uepb.filasus.fila.StatusSenha.CHAMADA "
+        + "and s.chamadaPor.id = :profissionalId "
+        + "and s.quantidadeChamadas < " + CHAMADAS_PARA_FALTA)
+    int chamarDeNovoSePermitido(@Param("id") Long id, @Param("profissionalId") Long profissionalId);
+
+    /**
+     * Marca a falta (US-12 - SCRUM-215) só se a senha ainda estiver CHAMADA e com 3 chamadas.
+     * Devolve 1 quando marcou e 0 quando a senha mudou nesse meio tempo (o paciente apareceu e o
+     * atendimento foi iniciado, ou outra recepcionista já marcou).
+     */
+    @Modifying(clearAutomatically = true)
+    @Query("update Senha s set s.status = br.uepb.filasus.fila.StatusSenha.FALTOSO "
+        + "where s.id = :id and s.status = br.uepb.filasus.fila.StatusSenha.CHAMADA "
+        + "and s.quantidadeChamadas >= " + CHAMADAS_PARA_FALTA)
+    int marcarFaltaSePermitido(@Param("id") Long id);
 
     /** Senhas com esse número no dia, uma por serviço: usada no check-in (US-10). */
     List<Senha> findByNumeroAndDataRefAndStatusInOrderByIdAsc(

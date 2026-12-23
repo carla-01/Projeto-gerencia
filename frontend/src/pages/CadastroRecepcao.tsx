@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { IconeAlerta, IconeCheck } from '../components/Icones'
 import { fazerLogout } from '../services/auth'
 import { cpfValido, mascararCpf, somenteNumeros } from '../services/cpf'
 import { ErroCadastroRecepcao, cadastrarPaciente } from '../services/cadastroRecepcao'
@@ -108,24 +109,6 @@ function textoPrioridade(prioridade: PrioridadeRecepcao): string {
   return prioridade
 }
 
-function IconeAlerta() {
-  return (
-    <svg className="cadrec-icone-alerta" viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.8" />
-      <path d="M12 7.5v5.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-      <circle cx="12" cy="16.5" r="1.2" fill="currentColor" />
-    </svg>
-  )
-}
-
-function IconeCheck() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
-
 function IconePessoa() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -229,7 +212,7 @@ export default function CadastroRecepcao() {
     }
     return (
       <p id={'erro-' + campo} className="cadrec-erro-campo">
-        <IconeAlerta />
+        <IconeAlerta className="cadrec-icone-alerta" />
         {mensagem}
       </p>
     )
@@ -268,7 +251,7 @@ export default function CadastroRecepcao() {
         <form className="cadrec-cartao cadrec-form" onSubmit={cadastrar} noValidate>
           {erroGeral !== '' && (
             <div className="cadrec-alerta" role="alert">
-              <IconeAlerta />
+              <IconeAlerta className="cadrec-icone-alerta" />
               {erroGeral}
             </div>
           )}

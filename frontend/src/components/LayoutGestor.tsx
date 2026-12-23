@@ -1,20 +1,8 @@
 import type { ReactNode } from 'react'
-import { NavLink, useNavigate } from 'react-router-dom'
-import { fazerLogout } from '../services/auth'
-// Mesma moldura visual da recepção (protótipos R2 e R3): barra lateral azul no computador, topo no celular.
-import './LayoutRecepcao.css'
+import LayoutComMenu from './LayoutComMenu'
 
 type Props = {
   children: ReactNode
-}
-
-/** Cruz da saúde usada como logo do FilaSUS. */
-function IconeCruz() {
-  return (
-    <svg className="recepcao-logo-icone" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z" fill="currentColor" />
-    </svg>
-  )
 }
 
 /** Ícone de grupo de pessoas, para os funcionários. */
@@ -38,59 +26,30 @@ function IconeFilas() {
   )
 }
 
+/** Ícone de prancheta, para o log de acessos. */
+function IconeAuditoria() {
+  return (
+    <svg className="recepcao-menu-icone" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M9 4.5H6.5A1.5 1.5 0 0 0 5 6v13a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19V6a1.5 1.5 0 0 0-1.5-1.5H15M9 3.5h6v3H9z" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" />
+      <path d="M8.5 11.5h7M8.5 15.5h5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+    </svg>
+  )
+}
+
 /** Moldura das telas do gestor (US03 - SCRUM-152), com o menu do gestor. */
 export default function LayoutGestor({ children }: Props) {
-  const navigate = useNavigate()
-
-  function sair() {
-    fazerLogout()
-    navigate('/login', { replace: true })
-  }
-
-  // O item do menu da página aberta fica destacado.
-  function classeItem({ isActive }: { isActive: boolean }) {
-    if (isActive) {
-      return 'recepcao-menu-item recepcao-menu-item-ativo'
-    }
-    return 'recepcao-menu-item'
-  }
-
   return (
-    <div className="recepcao-pagina">
-      <aside className="recepcao-lateral">
-        <div className="recepcao-logo">
-          <span className="recepcao-logo-selo">
-            <IconeCruz />
-          </span>
-          <div>
-            <strong>FilaSUS</strong>
-            <span>Unidade Básica de Saúde</span>
-          </div>
-        </div>
-
-        <nav className="recepcao-menu" aria-label="Menu do gestor">
-          <NavLink to="/gestor" end className={classeItem}>
-            <IconeFuncionarios />
-            <span>Funcionários</span>
-          </NavLink>
-          <NavLink to="/gestor/configurar-filas" className={classeItem}>
-            <IconeFilas />
-            <span>Configurar filas</span>
-          </NavLink>
-        </nav>
-
-        <div className="recepcao-usuario">
-          <span className="recepcao-avatar" aria-hidden="true">G</span>
-          <div className="recepcao-usuario-texto">
-            <strong>Gestão</strong>
-            <button type="button" className="recepcao-sair" onClick={sair}>
-              Sair
-            </button>
-          </div>
-        </div>
-      </aside>
-
-      <div className="recepcao-conteudo">{children}</div>
-    </div>
+    <LayoutComMenu
+      rotuloDoMenu="Menu do gestor"
+      inicial="G"
+      nomeDoUsuario="Gestão"
+      itens={[
+        { para: '/gestor', texto: 'Funcionários', icone: <IconeFuncionarios />, exato: true },
+        { para: '/gestor/configurar-filas', texto: 'Configurar filas', icone: <IconeFilas /> },
+        { para: '/gestor/auditoria', texto: 'Auditoria', icone: <IconeAuditoria /> },
+      ]}
+    >
+      {children}
+    </LayoutComMenu>
   )
 }

@@ -1,6 +1,7 @@
 package br.uepb.filasus.bdd;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
@@ -44,6 +45,7 @@ public class CheckInSteps {
 
     private static final String CPF_PACIENTE = "15350946056";
     private static final String CPF_RECEPCIONISTA = "28625587887";
+    private static final String CPF_SEGUNDO_PACIENTE = "52998224725";
 
     @Autowired
     private MockMvc mockMvc;
@@ -74,6 +76,7 @@ public class CheckInSteps {
 
     private Usuario recepcionista;
     private Paciente paciente;
+    private Paciente segundoPaciente;
     private Senha senha;
     private MvcResult resposta;
 
@@ -86,6 +89,9 @@ public class CheckInSteps {
         senhaRepository.deleteAll();
         if (paciente != null) {
             pacienteRepository.delete(paciente);
+        }
+        if (segundoPaciente != null) {
+            pacienteRepository.delete(segundoPaciente);
         }
         usuarioRepository.delete(recepcionista);
     }
@@ -167,6 +173,39 @@ public class CheckInSteps {
         assertEquals(201, resposta.getResponse().getStatus());
         assertEquals(numero, corpo().get("numero").asInt());
         assertEquals(status, corpo().get("status").asText());
+    }
+
+    @Dado("que há duas senhas na fila do serviço {string}, a segunda com prioridade de idoso")
+    public void queHaDuasSenhasNaFila(String nomeDoServico) {
+        criarPaciente();
+        segundoPaciente = pacienteRepository.save(new Paciente("Segundo Paciente Fictício",
+            protecaoCpf.hash(CPF_SEGUNDO_PACIENTE), protecaoCpf.cifrar(CPF_SEGUNDO_PACIENTE),
+            Prioridade.NENHUMA, Instant.now(clock)));
+        senhaRepository.save(new Senha(servico(nomeDoServico), paciente, 1, LocalDate.now(clock),
+            Prioridade.NENHUMA, Instant.now(clock)));
+        senhaRepository.save(new Senha(servico(nomeDoServico), segundoPaciente, 2, LocalDate.now(clock),
+            Prioridade.IDOSO, Instant.now(clock)));
+    }
+
+    @Quando("abro a Fila do dia")
+    public void abroAFilaDoDia() throws Exception {
+        resposta = mockMvc.perform(get("/api/recepcao/fila")
+                .header("Authorization", "Bearer " + jwtService.gerarToken(recepcionista)))
+            .andReturn();
+        assertEquals(200, resposta.getResponse().getStatus());
+    }
+
+    @Entao("vejo primeiro a senha número {int} e depois a número {int}")
+    public void vejoAsSenhasNaOrdem(int primeira, int segunda) throws Exception {
+        JsonNode fila = corpo().get("fila");
+        assertEquals(2, fila.size());
+        assertEquals(primeira, fila.get(0).get("numero").asInt());
+        assertEquals(segunda, fila.get(1).get("numero").asInt());
+    }
+
+    @E("a primeira senha da fila aparece com a prioridade {string}")
+    public void aPrimeiraSenhaApareceComAPrioridade(String prioridade) throws Exception {
+        assertEquals(prioridade, corpo().get("fila").get(0).get("prioridade").asText());
     }
 
     /** Paciente cadastrado no balcão: sem login, como na US05. */

@@ -11,6 +11,7 @@ import LayoutProfissional from './components/LayoutProfissional'
 import PainelProfissional from './pages/PainelProfissional'
 import ConfigurarFilas from './pages/ConfigurarFilas'
 import Funcionarios from './pages/Funcionarios'
+import Auditoria from './pages/Auditoria'
 import LayoutGestor from './components/LayoutGestor'
 import EscolhaServico from './pages/EscolhaServico'
 import { obterPerfil } from './services/auth'
@@ -38,7 +39,7 @@ export default function App() {
   if (location.pathname.startsWith('/recepcao') || location.pathname.startsWith('/gestor')) {
     mostrarMenu = false
   }
-  if (location.pathname === '/profissional') {
+  if (location.pathname === '/profissional' || location.pathname === '/paciente') {
     mostrarMenu = false
   }
 
@@ -89,6 +90,11 @@ export default function App() {
         <Route path="/gestor/configurar-filas" element={
           <ProtectedRoute perfis={['GESTOR']}>
             <LayoutGestor><ConfigurarFilas /></LayoutGestor>
+          </ProtectedRoute>
+        } />
+        <Route path="/gestor/auditoria" element={
+          <ProtectedRoute perfis={['GESTOR']}>
+            <LayoutGestor><Auditoria /></LayoutGestor>
           </ProtectedRoute>
         } />
         <Route path="*" element={<Pagina titulo="Página não encontrada" descricao="Confira o endereço." />} />

@@ -1,0 +1,119 @@
+BACKUP E RESTAURAÇÃO DO BANCO - FilaSUS
+SCRUM-65 · Driver DA-DIS-I3-01 (Perda de dados do banco) · Responsável: Mirelle (DevOps, R3)
+
+Como fazer o backup diário do banco de homologação e como restaurá-lo quando ele for
+apagado ou corrompido. Vale para a homologação local, a única do projeto (decisão da
+professora em 12/11/2026). Só dados fictícios. Nenhuma senha entra neste arquivo.
+
+Meta do driver:
+- Perda máxima de 24 horas de dados (um backup por dia).
+- Sistema restaurado em até 1 hora.
+
+Scripts em docs/devops/backup/:
+- backup.ps1               gera o backup do dia e guarda os 7 mais recentes
+- teste-restauracao.ps1    verificação do driver: backup, apaga o banco, restaura,
+                           cronometra e confere os dados
+
+
+----------------------------------------------------------------
+1. ONDE FICAM OS BACKUPS
+----------------------------------------------------------------
+Pasta padrão: C:\FilaSUS\backups (fora do repositório).
+Um arquivo por backup: filasus-AAAA-MM-DD_HHmmss.dump (formato custom do pg_dump).
+
+O backup contém dados pessoais de pacientes, mesmo que fictícios na homologação.
+Nunca copie um .dump para dentro do repositório: o .gitignore recusa *.dump, mas
+a regra vale também para e-mail, grupo e nuvem (LGPD, RSK02).
+
+
+----------------------------------------------------------------
+2. BACKUP DIÁRIO
+----------------------------------------------------------------
+Rodar à mão, na raiz do repositório:
+
+    powershell -ExecutionPolicy Bypass -File docs/devops/backup/backup.ps1
+
+O script usa o pg_dump do PostgreSQL 16 (ou a versão instalada mais nova), gera o
+arquivo na pasta de backups, confere se ele pode ser lido pelo pg_restore e apaga os
+backups mais antigos, deixando os 7 últimos.
+
+Senha sem pedir a cada execução: criar o arquivo
+%APPDATA%\postgresql\pgpass.conf com a linha
+
+    localhost:5432:filasus:filasus:<senha do usuário filasus>
+
+Esse arquivo fica só no computador, fora do repositório.
+
+Agendar para todo dia (Agendador de Tarefas do Windows), num PowerShell na raiz do
+repositório:
+
+    $acao = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-ExecutionPolicy Bypass -File `"$PWD\docs\devops\backup\backup.ps1`""
+    $quando = New-ScheduledTaskTrigger -Daily -At 22:00
+    Register-ScheduledTask -TaskName "FilaSUS backup diario" -Action $acao -Trigger $quando
+
+Às 22h a UBS já fechou, então o backup pega o dia inteiro. Com um backup por dia,
+no pior caso se perdem as alterações feitas desde o último backup: menos de 24 horas.
+
+
+----------------------------------------------------------------
+3. RESTAURAÇÃO (QUANDO O BANCO SE PERDE)
+----------------------------------------------------------------
+Precisa da senha do usuário postgres (superusuário), porque o banco é apagado e
+criado de novo.
+
+1. Parar o back-end (Ctrl+C no terminal dele), se estiver no ar.
+2. Escolher o backup: normalmente o mais recente em C:\FilaSUS\backups.
+3. Se o banco ainda existir corrompido, apagar:
+
+    psql -U postgres -d postgres -c "DROP DATABASE IF EXISTS filasus WITH (FORCE);"
+
+4. Restaurar. O --create recria o banco com o dono filasus e o fuso
+   America/Fortaleza, como no script 01:
+
+    pg_restore -U postgres -d postgres --create --exit-on-error "C:\FilaSUS\backups\<arquivo>.dump"
+
+5. Conferir:
+
+    psql -U filasus -d filasus -c "SELECT count(*) FROM senha;"
+    psql -U filasus -d filasus -c "SHOW timezone;"          (deve ser America/Fortaleza)
+
+6. Subir o back-end de novo (docs/devops/homologacao.txt, seção 2) e conferir que
+   http://localhost:8080/actuator/health responde UP.
+
+Os gatilhos do log de auditoria (script 07, US-20) voltam junto: o log continua
+recusando UPDATE, DELETE e TRUNCATE depois da restauração.
+
+Se o usuário filasus não existir (computador novo), rodar antes só a primeira linha
+do docs/devops/banco/01-criar-usuario-e-banco.sql (o CREATE USER).
+
+
+----------------------------------------------------------------
+4. VERIFICAÇÃO DO DRIVER
+----------------------------------------------------------------
+Cenário: o banco de homologação foi apagado; a equipe restaura o último backup.
+Critério de aceite: o sistema volta em até 1 hora, com no máximo 24 horas de dados
+perdidos.
+
+Na raiz do repositório, com o PostgreSQL ligado e a QA acompanhando:
+
+    powershell -ExecutionPolicy Bypass -File docs/devops/backup/teste-restauracao.ps1
+
+O script:
+1. conta os registros das tabelas principais (usuario, paciente, senha, atendimento,
+   auditoria_acesso e as outras do script 02);
+2. gera o backup com pg_dump e confere se ele pode ser lido;
+3. pede confirmação e APAGA o banco filasus (DROP DATABASE);
+4. restaura com pg_restore e cronometra;
+5. se o back-end estava no ar, cronometra até a API responder UP de novo;
+6. conta de novo, confere os gatilhos do log de auditoria e o fuso do banco;
+7. grava o resultado em docs/devops/backup/resultado-restauracao-AAAA-MM-DD.txt,
+   só com contagens e tempos.
+
+O resultado entra no card SCRUM-65 (Resultado obtido, Atendeu?, Evidência) e no PR.
+
+
+----------------------------------------------------------------
+5. HISTÓRICO
+----------------------------------------------------------------
+21/12/2026 - Procedimento e scripts criados para a verificação do driver
+DA-DIS-I3-01 na Sprint 5 (Mirelle).

@@ -33,6 +33,40 @@ type BackEndSimulado = {
   entrada?: RespostaSimulada
   /** Resposta do POST /api/paciente/senhas/{id}/cancelar (US08). */
   cancelamento?: RespostaSimulada
+  /**
+   * Canais SSE da US17, um por abertura, na ordem. Sem canal, a rota /eventos responde JSON,
+   * como um back-end sem tempo real, e a tela fica na consulta periódica.
+   */
+  canais?: CanalSimulado[]
+}
+
+/** Canal SSE simulado (US17): o teste manda os eventos e fecha ou derruba a conexão quando quiser. */
+type CanalSimulado = {
+  corpo: ReadableStream<Uint8Array>
+  enviar: (senha: unknown) => void
+  /** O back-end fecha o canal normalmente (a senha saiu da fila). */
+  fechar: () => void
+  /** A rede cai no meio do canal. */
+  cair: () => void
+  /** O heartbeat do back-end (comentário ":ping"), que mostra que o canal está vivo. */
+  ping: () => void
+}
+
+function criarCanal(): CanalSimulado {
+  let controlador: ReadableStreamDefaultController<Uint8Array> | undefined
+  const corpo = new ReadableStream<Uint8Array>({
+    start(c) {
+      controlador = c
+    },
+  })
+  const codificador = new TextEncoder()
+  return {
+    corpo,
+    enviar: (senha) => controlador?.enqueue(codificador.encode('event:posicao\ndata:' + JSON.stringify(senha) + '\n\n')),
+    fechar: () => controlador?.close(),
+    cair: () => controlador?.error(new TypeError('conexão perdida')),
+    ping: () => controlador?.enqueue(codificador.encode(':ping\n\n')),
+  }
 }
 
 function simularBackEnd({
@@ -40,10 +74,17 @@ function simularBackEnd({
   senhas = [{ status: 200, corpo: [] }],
   entrada = { status: 201, corpo: {} },
   cancelamento = { status: 200, corpo: {} },
+  canais = [],
 }: BackEndSimulado = {}) {
   let consultasDeSenha = 0
+  let canaisAbertos = 0
   return vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, opcoes) => {
     let resposta: RespostaSimulada = { status: 200, corpo: servicos }
+    if (String(url).endsWith('/eventos') && canaisAbertos < canais.length) {
+      const canal = canais[canaisAbertos]
+      canaisAbertos++
+      return new Response(canal.corpo, { status: 200, headers: { 'Content-Type': 'text/event-stream' } })
+    }
     if (String(url).endsWith('/cancelar')) {
       resposta = cancelamento
     } else if (url === '/api/paciente/senhas' && opcoes?.method === 'POST') {
@@ -76,6 +117,53 @@ describe('Área do paciente', () => {
 
   afterEach(() => {
     vi.restoreAllMocks()
+  })
+
+  describe('Cabeçalho e frase de abertura', () => {
+    it('mostra a marca e o botão Sair no lugar do menu provisório', async () => {
+      simularBackEnd()
+      abrirComoPaciente()
+
+      expect(screen.getByText('FilaSUS')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Sair' })).toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: 'Gestor' })).not.toBeInTheDocument()
+      await screen.findByText('Clínico')
+    })
+
+    it('Sair apaga o login e leva para a tela de entrada', async () => {
+      simularBackEnd()
+      abrirComoPaciente()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Sair' }))
+
+      expect(await screen.findByRole('heading', { name: 'Bem-vindo ao FilaSUS' })).toBeInTheDocument()
+      expect(localStorage.getItem('filasus.token')).toBeNull()
+    })
+
+    it('sem senha, pede para escolher o serviço', async () => {
+      simularBackEnd()
+      abrirComoPaciente()
+
+      expect(await screen.findByText('Escolha o serviço e entre na fila pelo celular.')).toBeInTheDocument()
+    })
+
+    it('com senha, mostra a frase de acompanhamento', async () => {
+      simularBackEnd({ senhas: [{ status: 200, corpo: [SENHA_CLINICO] }] })
+      abrirComoPaciente()
+
+      expect(await screen.findByText('Acompanhe sua vez de onde estiver.')).toBeInTheDocument()
+      expect(screen.queryByText('Escolha o serviço e entre na fila pelo celular.')).not.toBeInTheDocument()
+    })
+
+    // O smoke do CI roda a qualquer hora e espera este texto mesmo com a fila fechada (CT-US07-02).
+    it('mantém "Entrar na fila" desabilitado no serviço de fila fechada', async () => {
+      simularBackEnd()
+      abrirComoPaciente()
+
+      const botao = await screen.findByRole('button', { name: 'Entrar na fila de Odontologia' })
+      expect(botao).toHaveTextContent('Entrar na fila')
+      expect(botao).toBeDisabled()
+    })
   })
 
   describe('US06 - Entrar na fila', () => {
@@ -114,7 +202,7 @@ describe('Área do paciente', () => {
 
       fireEvent.click(await screen.findByRole('button', { name: 'Entrar na fila de Clínico' }))
 
-      expect(await screen.findByRole('status')).toHaveTextContent('Você entrou na fila de Clínico.')
+      expect(await screen.findByText('Você entrou na fila de Clínico.')).toHaveAttribute('role', 'status')
       expect(await screen.findByRole('heading', { name: 'Sua senha' })).toBeInTheDocument()
       expect(screen.getByText('6')).toBeInTheDocument()
       expect(screen.getByText('3º')).toBeInTheDocument()
@@ -194,6 +282,42 @@ describe('Área do paciente', () => {
       expect(screen.getAllByRole('heading', { name: 'Sua senha' })).toHaveLength(2)
     })
 
+    // US16 - Com histórico no dia, a estimativa aparece junto com a posição
+    it('mostra "Estimativa: cerca de X min" quando há histórico', async () => {
+      simularBackEnd({ senhas: [{ status: 200, corpo: [{ ...SENHA_CLINICO, estimativaMinutos: 30 }] }] })
+      abrirComoPaciente()
+
+      expect(await screen.findByText('Estimativa: cerca de 30 min')).toBeInTheDocument()
+      expect(screen.getByText('2 pessoas na sua frente')).toBeInTheDocument()
+      expect(screen.queryByText(/Estimativa indisponível/)).not.toBeInTheDocument()
+    })
+
+    // US16 - Sem histórico, o front avisa que não dá para estimar em vez de mostrar um número
+    it('mostra "Estimativa indisponível no momento" quando não há histórico', async () => {
+      simularBackEnd({ senhas: [{ status: 200, corpo: [{ ...SENHA_CLINICO, estimativaMinutos: null }] }] })
+      abrirComoPaciente()
+
+      expect(await screen.findByText('Estimativa indisponível no momento')).toBeInTheDocument()
+      expect(screen.queryByText(/Estimativa: cerca de/)).not.toBeInTheDocument()
+    })
+
+    it('mostra "indisponível" também quando o campo não vem na resposta', async () => {
+      simularBackEnd({ senhas: [{ status: 200, corpo: [SENHA_CLINICO] }] })
+      abrirComoPaciente()
+
+      expect(await screen.findByText('Estimativa indisponível no momento')).toBeInTheDocument()
+    })
+
+    it('não mostra 0 min para quem é o próximo da fila', async () => {
+      simularBackEnd({
+        senhas: [{ status: 200, corpo: [{ ...SENHA_CLINICO, posicao: 1, pessoasAFrente: 0, estimativaMinutos: 0 }] }],
+      })
+      abrirComoPaciente()
+
+      expect(await screen.findByText('Estimativa: menos de 1 min')).toBeInTheDocument()
+      expect(screen.queryByText(/cerca de 0 min/)).not.toBeInTheDocument()
+    })
+
     it('mostra que o check-in já foi feito', async () => {
       simularBackEnd({ senhas: [{ status: 200, corpo: [{ ...SENHA_CLINICO, status: 'PRESENTE' }] }] })
       abrirComoPaciente()
@@ -254,7 +378,7 @@ describe('Área do paciente', () => {
       expect(screen.getByText('Tem certeza? Você vai sair da fila de Clínico.')).toBeInTheDocument()
       fireEvent.click(screen.getByRole('button', { name: 'Sim, cancelar' }))
 
-      expect(await screen.findByRole('status')).toHaveTextContent('Sua senha de Clínico foi cancelada.')
+      expect(await screen.findByText('Sua senha de Clínico foi cancelada.')).toHaveAttribute('role', 'status')
       expect(screen.queryByRole('heading', { name: 'Sua senha' })).not.toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Entrar na fila de Clínico' })).toBeEnabled()
 
@@ -353,9 +477,265 @@ describe('Área do paciente', () => {
       abrirComoPaciente()
       await screen.findByRole('heading', { name: 'Sua senha' })
 
-      await act(() => vi.advanceTimersByTimeAsync(10000))
+      await act(() => vi.advanceTimersByTimeAsync(15000))
 
       expect(await screen.findByRole('heading', { name: 'Você foi chamado' })).toBeInTheDocument()
+    })
+  })
+
+  describe('US17 - Fila em tempo real', () => {
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    /** Abre a tela com a senha do Clínico e espera o canal mandar a posição atual. */
+    async function abrirComCanal(canal: CanalSimulado, senhas: RespostaSimulada[] = [{ status: 200, corpo: [SENHA_CLINICO] }]) {
+      const fetch = simularBackEnd({ senhas, canais: [canal] })
+      abrirComoPaciente()
+      await screen.findByRole('heading', { name: 'Sua senha' })
+      await act(async () => canal.enviar(SENHA_CLINICO))
+      return fetch
+    }
+
+    it('abre o canal da senha com o token do paciente', async () => {
+      const fetch = await abrirComCanal(criarCanal())
+
+      const abertura = fetch.mock.calls.find(([url]) => url === '/api/paciente/senhas/9/eventos')
+      expect(abertura).toBeDefined()
+      expect(new Headers(abertura?.[1]?.headers).get('Authorization')).toBe('Bearer token-paciente')
+    })
+
+    // CT-US17-01 - Atualização automática
+    // Dado que estou com a tela da fila aberta / Quando outro paciente é chamado
+    // Então minha posição muda sem recarregar
+    it('CT-US17-01: a posição muda sozinha quando chega pelo canal', async () => {
+      const canal = criarCanal()
+      await abrirComCanal(canal)
+      expect(screen.getByText('2 pessoas na sua frente')).toBeInTheDocument()
+
+      await act(async () => canal.enviar({ ...SENHA_CLINICO, posicao: 2, pessoasAFrente: 1 }))
+
+      expect(await screen.findByText('1 pessoa na sua frente')).toBeInTheDocument()
+      expect(screen.getByText('2º')).toBeInTheDocument()
+    })
+
+    // US16 - O evento do canal também leva a estimativa e ela muda junto com a posição
+    it('a estimativa muda sozinha quando chega pelo canal', async () => {
+      const canal = criarCanal()
+      await abrirComCanal(canal)
+      await act(async () => canal.enviar({ ...SENHA_CLINICO, estimativaMinutos: 20 }))
+      expect(await screen.findByText('Estimativa: cerca de 20 min')).toBeInTheDocument()
+
+      await act(async () => canal.enviar({ ...SENHA_CLINICO, posicao: 2, pessoasAFrente: 1, estimativaMinutos: 10 }))
+
+      expect(await screen.findByText('Estimativa: cerca de 10 min')).toBeInTheDocument()
+      expect(screen.queryByText('Estimativa: cerca de 20 min')).not.toBeInTheDocument()
+    })
+
+    it('o aviso "Você foi chamado" chega pelo canal', async () => {
+      const canal = criarCanal()
+      await abrirComCanal(canal)
+
+      await act(async () => canal.enviar({ ...SENHA_CLINICO, status: 'CHAMADA', posicao: 0, pessoasAFrente: 0 }))
+
+      expect(await screen.findByRole('heading', { name: 'Você foi chamado' })).toBeInTheDocument()
+    })
+
+    it('senha atendida sai da tela', async () => {
+      const canal = criarCanal()
+      await abrirComCanal(canal)
+
+      await act(async () => canal.enviar({ ...SENHA_CLINICO, status: 'ATENDIDA', posicao: 0, pessoasAFrente: 0 }))
+
+      expect(screen.queryByRole('heading', { name: 'Sua senha' })).not.toBeInTheDocument()
+    })
+
+    it('com o canal no ar, a tela não fica consultando a posição', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      const fetch = await abrirComCanal(criarCanal())
+
+      await act(() => vi.advanceTimersByTimeAsync(30000))
+
+      const consultas = fetch.mock.calls.filter(([url, opcoes]) => url === '/api/paciente/senhas' && !opcoes?.method)
+      expect(consultas).toHaveLength(1)
+    })
+
+    // CT-US17-02 - Canal em tempo real cai
+    // Dado que a conexão SSE caiu / Quando a fila muda
+    // Então a tela passa a consultar a cada 15 segundos e mostra "Atualização mais lenta"
+    it('CT-US17-02: com o canal fora, consulta a cada 15 s e avisa "Atualização mais lenta"', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      const canal = criarCanal()
+      await abrirComCanal(canal, [
+        { status: 200, corpo: [SENHA_CLINICO] },
+        { status: 200, corpo: [{ ...SENHA_CLINICO, posicao: 1, pessoasAFrente: 0 }] },
+      ])
+      expect(screen.queryByText('Atualização mais lenta')).not.toBeInTheDocument()
+
+      await act(async () => canal.cair())
+
+      expect(await screen.findByText('Atualização mais lenta')).toBeInTheDocument()
+      await act(() => vi.advanceTimersByTimeAsync(14000))
+      expect(screen.queryByText('Você é o próximo da fila')).not.toBeInTheDocument()
+      await act(() => vi.advanceTimersByTimeAsync(1000))
+      expect(await screen.findByText('Você é o próximo da fila')).toBeInTheDocument()
+    })
+
+    // CT-US17-03 - Canal em tempo real mudo (SCRUM-200)
+    // Dado que estou acompanhando a fila e o canal para de enviar dados, sem fechar a conexão
+    // Quando passam 30 segundos sem nenhum evento nem heartbeat
+    // Então a tela mostra "Atualização mais lenta", consulta a posição a cada 15 segundos e tenta reconectar
+    it('CT-US17-03: com o canal mudo por 30 s, avisa, consulta a cada 15 s e mostra a chamada', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      const canal = criarCanal()
+      const fetch = await abrirComCanal(canal, [
+        { status: 200, corpo: [SENHA_CLINICO] },
+        { status: 200, corpo: [{ ...SENHA_CLINICO, status: 'CHAMADA', posicao: 0, pessoasAFrente: 0 }] },
+      ])
+
+      // O canal continua aberto, mas não manda mais nada.
+      await act(() => vi.advanceTimersByTimeAsync(29000))
+      expect(screen.queryByText('Atualização mais lenta')).not.toBeInTheDocument()
+      await act(() => vi.advanceTimersByTimeAsync(1000))
+      expect(await screen.findByText('Atualização mais lenta')).toBeInTheDocument()
+
+      // Tenta reconectar em 10 s e consulta a posição em 15 s.
+      await act(() => vi.advanceTimersByTimeAsync(10000))
+      const aberturas = fetch.mock.calls.filter(([url]) => url === '/api/paciente/senhas/9/eventos')
+      expect(aberturas).toHaveLength(2)
+      await act(() => vi.advanceTimersByTimeAsync(5000))
+      expect(await screen.findByRole('heading', { name: 'Você foi chamado' })).toBeInTheDocument()
+    })
+
+    it('o heartbeat mantém o canal vivo, sem aviso e sem consulta', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      const canal = criarCanal()
+      const fetch = await abrirComCanal(canal)
+
+      // O back-end manda o heartbeat a cada 20 s.
+      for (let passo = 0; passo < 3; passo++) {
+        await act(() => vi.advanceTimersByTimeAsync(20000))
+        await act(async () => canal.ping())
+      }
+
+      expect(screen.queryByText('Atualização mais lenta')).not.toBeInTheDocument()
+      const consultas = fetch.mock.calls.filter(([url, opcoes]) => url === '/api/paciente/senhas' && !opcoes?.method)
+      expect(consultas).toHaveLength(1)
+    })
+
+    // Revisão do PR: cada senha tem o seu canal, e um pode cair enquanto o outro segue no ar.
+    it('com duas senhas, o canal que cai não para a consulta da senha dele', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      const ODONTOLOGIA = { ...SENHA_CLINICO, id: 10, numero: 2, servico: 'Odontologia' }
+      const canalClinico = criarCanal()
+      const canalOdontologia = criarCanal()
+      simularBackEnd({
+        senhas: [
+          { status: 200, corpo: [SENHA_CLINICO, ODONTOLOGIA] },
+          { status: 200, corpo: [{ ...SENHA_CLINICO, status: 'CHAMADA', posicao: 0, pessoasAFrente: 0 }, ODONTOLOGIA] },
+        ],
+        canais: [canalClinico, canalOdontologia],
+      })
+      abrirComoPaciente()
+      await screen.findAllByRole('heading', { name: 'Sua senha' })
+      await act(async () => {
+        canalClinico.enviar(SENHA_CLINICO)
+        canalOdontologia.enviar(ODONTOLOGIA)
+      })
+
+      // O canal do Clínico cai e o da Odontologia continua mandando eventos.
+      await act(async () => canalClinico.cair())
+      await act(async () => canalOdontologia.enviar({ ...ODONTOLOGIA, posicao: 2, pessoasAFrente: 1 }))
+      await act(() => vi.advanceTimersByTimeAsync(15000))
+
+      // A consulta periódica continuou e trouxe a chamada do Clínico.
+      expect(await screen.findByRole('heading', { name: 'Você foi chamado' })).toBeInTheDocument()
+    })
+
+    it('a queda do canal de uma senha não derruba o canal da outra', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      const ODONTOLOGIA = { ...SENHA_CLINICO, id: 10, numero: 2, servico: 'Odontologia' }
+      const canalClinico = criarCanal()
+      const canalOdontologia = criarCanal()
+      const fetch = simularBackEnd({
+        senhas: [{ status: 200, corpo: [SENHA_CLINICO, ODONTOLOGIA] }],
+        canais: [canalClinico, canalOdontologia, criarCanal()],
+      })
+      abrirComoPaciente()
+      await screen.findAllByRole('heading', { name: 'Sua senha' })
+      await act(async () => {
+        canalClinico.enviar(SENHA_CLINICO)
+        canalOdontologia.enviar(ODONTOLOGIA)
+      })
+
+      await act(async () => canalClinico.cair())
+      await act(() => vi.advanceTimersByTimeAsync(10000))
+
+      const aberturas = (id: number) => fetch.mock.calls.filter(([url]) => url === `/api/paciente/senhas/${id}/eventos`)
+      expect(aberturas(9)).toHaveLength(2)
+      expect(aberturas(10)).toHaveLength(1)
+      await act(async () => canalOdontologia.enviar({ ...ODONTOLOGIA, posicao: 2, pessoasAFrente: 1 }))
+      expect(await screen.findByText('1 pessoa na sua frente')).toBeInTheDocument()
+    })
+
+    it('reconecta sozinho em até 30 s quando a conexão volta, e o aviso some', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      const primeiro = criarCanal()
+      const segundo = criarCanal()
+      const fetch = simularBackEnd({ senhas: [{ status: 200, corpo: [SENHA_CLINICO] }], canais: [primeiro, segundo] })
+      abrirComoPaciente()
+      await screen.findByRole('heading', { name: 'Sua senha' })
+      await act(async () => primeiro.enviar(SENHA_CLINICO))
+
+      await act(async () => primeiro.cair())
+      expect(await screen.findByText('Atualização mais lenta')).toBeInTheDocument()
+
+      await act(() => vi.advanceTimersByTimeAsync(30000))
+      const aberturas = fetch.mock.calls.filter(([url]) => url === '/api/paciente/senhas/9/eventos')
+      expect(aberturas).toHaveLength(2)
+
+      await act(async () => segundo.enviar({ ...SENHA_CLINICO, posicao: 2, pessoasAFrente: 1 }))
+      expect(await screen.findByText('1 pessoa na sua frente')).toBeInTheDocument()
+      expect(screen.queryByText('Atualização mais lenta')).not.toBeInTheDocument()
+    })
+
+    it('enquanto a conexão não volta, continua tentando reabrir o canal', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      // Sem canal: a rota /eventos responde JSON e cada tentativa falha.
+      const fetch = simularBackEnd({ senhas: [{ status: 200, corpo: [SENHA_CLINICO] }] })
+      abrirComoPaciente()
+      expect(await screen.findByText('Atualização mais lenta')).toBeInTheDocument()
+
+      // De 10 em 10 s, para a tela reabrir o canal a cada passo, como no navegador.
+      for (let passo = 0; passo < 3; passo++) {
+        await act(() => vi.advanceTimersByTimeAsync(10000))
+      }
+
+      const aberturas = fetch.mock.calls.filter(([url]) => url === '/api/paciente/senhas/9/eventos')
+      expect(aberturas).toHaveLength(4)
+      expect(screen.getByText('Atualização mais lenta')).toBeInTheDocument()
+    })
+
+    it('senha que saiu da fila não conta como queda do canal', async () => {
+      const canal = criarCanal()
+      simularBackEnd({
+        senhas: [{
+          status: 200,
+          corpo: [SENHA_CLINICO, { ...SENHA_CLINICO, id: 10, numero: 2, servico: 'Odontologia' }],
+        }],
+        // A senha 10 reabre o canal depois que a 9 sai da lista: por isso o terceiro canal.
+        canais: [canal, criarCanal(), criarCanal()],
+      })
+      abrirComoPaciente()
+      await screen.findAllByRole('heading', { name: 'Sua senha' })
+
+      await act(async () => {
+        canal.enviar({ ...SENHA_CLINICO, status: 'ATENDIDA', posicao: 0, pessoasAFrente: 0 })
+        canal.fechar()
+      })
+
+      expect(await screen.findAllByRole('heading', { name: 'Sua senha' })).toHaveLength(1)
+      expect(screen.queryByText('Atualização mais lenta')).not.toBeInTheDocument()
     })
   })
 

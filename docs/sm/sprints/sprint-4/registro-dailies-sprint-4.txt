@@ -1,0 +1,89 @@
+REGISTRO DE DAILIES - SPRINT 4
+FilaSUS · Gerência de Projetos (UEPB, 2026.2)
+Facilitação e registro: Adrielly Carla Ferreira de Melo (Scrum Master)
+
+Dailies às segundas e quartas-feiras, às 20h, online, de 10 a 15 minutos.
+Cada integrante responde: o que fez, o que vai fazer e o que está travando.
+O que cada uma fez foi conferido nos commits, nos PRs e nos merges da develop do
+período.
+
+01/12 não teve daily: dia da Sprint Planning.
+
+---
+
+## DAILY 1 - quarta-feira, 02/12/2026, 20h
+
+Presentes: Adrielly, Maria Eduarda e Mirelle    Duração: 10 a 15 min
+Adrielly: Planning da Sprint 4 facilitada; próximo: canal em tempo real no back-end da
+  US17 (SCRUM-192) e, em seguida, a tela (SCRUM-193 e 194) e os cenários Gherkin
+  (SCRUM-195)
+Maria Eduarda: revisão do plano da R3 (PR #83, aberto em 01/12); próximo: tempo médio
+  de atendimento e estimativa de espera da US16 (SCRUM-196 e 189) e plano de testes da
+  Sprint 4 (SCRUM-183)
+Mirelle: plano da R3 e Sprint Goal (SCRUM-179, PR #83, aberto em 01/12, aguardando
+  revisão); próximo: refatoração do front-end (SCRUM-185) e back-end da observação da
+  US15 (SCRUM-186)
+Impedimentos: nenhum (nenhum card com flag no Jira)
+
+Depois desta daily, ainda em 02/12, a Mirelle ajustou o plano da R3 após a revisão e
+abriu os PRs da refatoração (SCRUM-185, PR #84, 21h23) e do back-end da US15
+(SCRUM-186, PR #85, 22h05).
+
+---
+
+## DAILY 2 - segunda-feira, 07/12/2026, 20h
+
+Presentes: Adrielly, Maria Eduarda e Mirelle    Duração: 10 a 15 min
+Adrielly: canal SSE no back-end (SCRUM-192, PR #86, aberto em 06/12 às 23h50) e
+  posição em tempo real na tela (SCRUM-193, PR #87, aberto em 07/12 às 0h03), os dois
+  aguardando revisão; próximo: consulta a cada 15 s e reconexão (SCRUM-194), cenários
+  Gherkin da US17 (SCRUM-195) e driver SCRUM-60
+Maria Eduarda: revisou e aprovou os PRs #83 a #85 em 04/12; próximo: revisão dos PRs
+  #86 e #87 e US16 (SCRUM-196, 189, 190 e 191)
+Mirelle: plano da R3, refatoração do front-end e back-end da US15 integrados em 04/12
+  (PRs #83, #84 e #85); tela da observação aberta (SCRUM-187, PR #88, 18h38); próximo:
+  cenários Gherkin da US15 (SCRUM-188), bugs SCRUM-176 e SCRUM-178 e cobertura no CI
+  (SCRUM-181)
+Impedimentos: nenhum (nenhum card com flag no Jira)
+
+Conferência da ação da Retro da Sprint 3 (PR da primeira subtarefa de cada US aberto
+até 03/12 e integrado até esta daily):
+  US15 (SCRUM-49)   sim  SCRUM-186, PR #85, aberto em 02/12 e integrado em 04/12
+  US17 (SCRUM-51)   não  SCRUM-192, PR #86, aberto em 06/12 e integrado em 07/12 às
+                         20h56, depois do início desta daily
+  US16 (SCRUM-50)   não  SCRUM-196, PR #90, aberto e integrado em 07/12, às 21h43 e
+                         21h55
+  Resultado: 1 de 3 histórias. A ação não foi cumprida nesta sprint.
+
+Depois desta daily, ainda em 07/12, entraram na develop os PRs #86 a #92 (20h56 a
+22h31): canal SSE e tela da US17 (SCRUM-192 e 193), tela e cenários da US15 (SCRUM-187
+e 188), tempo médio e estimativa da US16 (SCRUM-196 e 189) e o SCRUM-176. No PR #87 a
+QA pediu mudança às 21h01 (a consulta periódica parava para todas as senhas quando um
+canal caía); a correção entrou às 21h19 e o PR foi aprovado às 21h35.
+
+---
+
+## DAILY 3 - quarta-feira, 09/12/2026, 20h
+
+Presentes: Adrielly, Maria Eduarda e Mirelle    Duração: 10 a 15 min
+Adrielly: US17 integrada (SCRUM-194, PR #94, e SCRUM-195, PR #95, em 09/12 às 16h04 e
+  16h02); ata da Planning (SCRUM-182, PR #99) e script de carga do SCRUM-60 (PR #100)
+  abertos, aguardando revisão; driver SCRUM-60 atendido na rodada de 09/12 (200 de 200
+  canais, p95 = 71,51 ms); próximo: atas da Review e da Retrospectiva e métricas da
+  sprint (SCRUM-182)
+Maria Eduarda: US16 integrada (SCRUM-190, PR #97, e SCRUM-191, PR #98, em 09/12 às
+  16h19 e 16h20) e revisão dos PRs #93 a #96; próximo: bug SCRUM-177, teste de queda do
+  canal em tempo real (SCRUM-61), redesign da área do paciente (SCRUM-199) e revisão dos
+  PRs #99 e #100
+Mirelle: cobertura e análise estática no CI (SCRUM-181, PR #93) e bug SCRUM-178 (PR
+  #96) integrados em 09/12; próximo: revisão dos PRs da Maria Eduarda e repriorização do
+  backlog (SCRUM-180)
+Impedimentos: nenhum (nenhum card com flag no Jira)
+
+Depois desta daily, ainda em 09/12, entraram na develop a ata da Planning (PR #99,
+21h04), o script do SCRUM-60 (PR #100, 21h33), a SCRUM-199 (PR #101, 21h59), o SCRUM-177
+(PR #102, 22h00) e o resultado do SCRUM-61 (PR #103, 22h01). As três histórias foram para
+Concluído no Jira no fim do dia (burndown de 18 para 0 em 09/12). O PR da SCRUM-180 foi
+aberto às 22h14.
+
+10/12 não tem daily: dia da Review e da Retrospectiva.

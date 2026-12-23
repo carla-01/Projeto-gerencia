@@ -97,6 +97,10 @@ describe('US01 - Login por perfil', () => {
         if (url === '/api/gestor/funcionarios' || url === '/api/gestor/servicos') {
           corpo = []
         }
+        // A tela do profissional pergunta se há paciente pendente (SCRUM-178): 204 é "nenhum".
+        if (url === '/api/profissional/atendimentos/pendente') {
+          return new Response(null, { status: 204 })
+        }
         return new Response(JSON.stringify(corpo), {
           status: 200,
           headers: { 'Content-Type': 'application/json' },

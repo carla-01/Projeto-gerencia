@@ -31,12 +31,25 @@ class FilaSusApplicationTests {
         // Garante que a aplicação inicia com o perfil de teste.
     }
 
+    /** SCRUM-176: o health responde sem login, só com o status, como diz o homologacao.txt. */
     @Test
-    void healthCheckResponde() throws Exception {
+    void healthCheckRespondeSemLogin() throws Exception {
         mockMvc.perform(get("/actuator/health"))
-            .andExpect(status().isUnauthorized())
-            .andExpect(jsonPath("$.status").value(401))
-            .andExpect(jsonPath("$.mensagem").value("Não autenticado"));
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("UP"))
+            // Sem detalhes internos (banco, disco...): show-details=never.
+            .andExpect(jsonPath("$.components").doesNotExist())
+            .andExpect(jsonPath("$.details").doesNotExist());
+    }
+
+    /** SCRUM-176: só o /actuator/health foi liberado; o resto do actuator continua exigindo login. */
+    @Test
+    void outrasRotasDoActuatorExigemLogin() throws Exception {
+        for (String rota : new String[] {"/actuator", "/actuator/env", "/actuator/beans", "/actuator/health/db"}) {
+            mockMvc.perform(get(rota))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.mensagem").value("Não autenticado"));
+        }
     }
 
     @Test
@@ -47,12 +60,14 @@ class FilaSusApplicationTests {
         mockMvc.perform(get("/actuator/health")
                 .header("Authorization", "Bearer " + token))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.status").value("UP"));
+            .andExpect(jsonPath("$.status").value("UP"))
+            .andExpect(jsonPath("$.components").doesNotExist());
     }
 
+    /** Rota protegida: com o health público (SCRUM-176), o token inválido é testado em outra rota. */
     @Test
     void tokenInvalidoDevolveNaoAutenticado() throws Exception {
-        mockMvc.perform(get("/actuator/health")
+        mockMvc.perform(get("/api/paciente/senhas")
                 .header("Authorization", "Bearer token-invalido"))
             .andExpect(status().isUnauthorized())
             .andExpect(jsonPath("$.status").value(401))

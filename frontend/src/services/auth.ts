@@ -3,6 +3,7 @@
  *
  * Chama o POST /auth/login do back-end e guarda o token no navegador.
  */
+import { requisitar } from './api'
 
 export type Perfil = 'PACIENTE' | 'RECEPCIONISTA' | 'PROFISSIONAL' | 'GESTOR'
 
@@ -13,8 +14,11 @@ type RespostaLogin = {
 
 const CHAVE_TOKEN = 'filasus.token'
 const CHAVE_PERFIL = 'filasus.perfil'
-/** Id da senha que o profissional chamou e ainda não finalizou (US14 - SCRUM-168). */
-export const CHAVE_SENHA_EM_ANDAMENTO = 'filasus.senhaEmAndamento'
+/**
+ * Id da senha em andamento que a tela do profissional guardava até o SCRUM-178. Não é mais
+ * usado: só é apagado no logout, para não sobrar nos navegadores que já o tinham.
+ */
+const CHAVE_SENHA_EM_ANDAMENTO_ANTIGA = 'filasus.senhaEmAndamento'
 
 export function obterToken(): string | null {
   return localStorage.getItem(CHAVE_TOKEN)
@@ -35,8 +39,7 @@ export function estaAutenticado(): boolean {
 export function fazerLogout(): void {
   localStorage.removeItem(CHAVE_TOKEN)
   localStorage.removeItem(CHAVE_PERFIL)
-  // Quem entrar depois no mesmo navegador não herda o paciente do profissional anterior.
-  localStorage.removeItem(CHAVE_SENHA_EM_ANDAMENTO)
+  localStorage.removeItem(CHAVE_SENHA_EM_ANDAMENTO_ANTIGA)
 }
 
 /** Erro com a mensagem que deve aparecer na tela. */
@@ -47,16 +50,12 @@ export class ErroLogin extends Error {}
  * Se der errado, lança ErroLogin com a mensagem para mostrar ao usuário.
  */
 export async function fazerLogin(login: string, senha: string): Promise<Perfil> {
-  let resposta: Response
-  try {
-    resposta = await fetch('/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ login: login, senha: senha }),
-    })
-  } catch {
-    throw new ErroLogin('Não foi possível conectar ao servidor. Tente de novo.')
-  }
+  const resposta = await requisitar('/auth/login', {
+    metodo: 'POST',
+    corpo: { login: login, senha: senha },
+    autenticada: false,
+    criarErro: (_falha, mensagem) => new ErroLogin(mensagem),
+  })
 
   if (resposta.status === 401) {
     // O back-end manda sempre "CPF ou senha inválidos" (não revela se o CPF existe).

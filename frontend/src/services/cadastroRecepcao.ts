@@ -3,7 +3,8 @@
  *
  * Chama o POST /api/recepcao/pacientes do back-end com o token da recepcionista.
  */
-import { obterToken } from './auth'
+import { lerCorpoDeErro, requisitar } from './api'
+import type { FalhaDaApi } from './api'
 import { somenteNumeros } from './cpf'
 
 export type PrioridadeRecepcao = 'NENHUMA' | 'IDOSO' | 'GESTANTE' | 'PCD'
@@ -49,6 +50,13 @@ export class ErroCadastroRecepcao extends Error {
   }
 }
 
+function criarErro(falha: FalhaDaApi, mensagem: string): ErroCadastroRecepcao {
+  if (falha === 'sem-conexao') {
+    return new ErroCadastroRecepcao('servidor', mensagem, null)
+  }
+  return new ErroCadastroRecepcao(falha, mensagem, null)
+}
+
 /** Envia o cadastro. CPF, cartão SUS e telefone vão só com os números. */
 export async function cadastrarPaciente(dados: DadosCadastroRecepcao): Promise<PacienteCadastrado> {
   let telefone: string | null = somenteNumeros(dados.telefone)
@@ -65,19 +73,7 @@ export async function cadastrarPaciente(dados: DadosCadastroRecepcao): Promise<P
     consentimentoVerbal: dados.consentimentoVerbal,
   }
 
-  let resposta: Response
-  try {
-    resposta = await fetch('/api/recepcao/pacientes', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: 'Bearer ' + obterToken(),
-      },
-      body: JSON.stringify(corpo),
-    })
-  } catch {
-    throw new ErroCadastroRecepcao('servidor', 'Não foi possível conectar ao servidor. Tente de novo.', null)
-  }
+  const resposta = await requisitar('/api/recepcao/pacientes', { metodo: 'POST', corpo: corpo, criarErro })
 
   // 201 = paciente criado; 200 = CPF já existia e veio o cadastro existente.
   if (resposta.status === 201 || resposta.status === 200) {
@@ -86,16 +82,10 @@ export async function cadastrarPaciente(dados: DadosCadastroRecepcao): Promise<P
 
   if (resposta.status === 400) {
     // O back-end manda { "campo": "cpf", "mensagem": "CPF inválido" }.
-    const erro = await resposta.json()
-    throw new ErroCadastroRecepcao('dados', erro.mensagem, erro.campo)
-  }
-
-  if (resposta.status === 401) {
-    throw new ErroCadastroRecepcao('sem-login', 'Sua sessão expirou. Entre de novo.', null)
-  }
-
-  if (resposta.status === 403) {
-    throw new ErroCadastroRecepcao('sem-permissao', 'Acesso não permitido', null)
+    const erro = await lerCorpoDeErro(resposta)
+    if (erro !== null) {
+      throw new ErroCadastroRecepcao('dados', erro.mensagem, erro.campo as CampoCadastroRecepcao | null)
+    }
   }
 
   if (resposta.status === 409) {

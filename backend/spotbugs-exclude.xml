@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Alertas do SpotBugs ignorados no FilaSUS (SCRUM-181).
+
+    Qualquer outro alerta faz o mvn verify falhar no CI. Antes de incluir um tipo
+    novo aqui, registre o motivo abaixo e combine na revisão do PR.
+-->
+<FindBugsFilter>
+
+    <!--
+        EI_EXPOSE_REP / EI_EXPOSE_REP2: a classe guarda ou devolve um objeto que pode
+        ser alterado por fora. No projeto isso é o esperado: são as relações do JPA
+        (ex.: senha.getServico()), os beans que o Spring injeta no construtor e as
+        listas dos records de resposta. Copiar esses objetos quebraria o JPA.
+    -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+
+    <!--
+        CT_CONSTRUCTOR_THROW: construtor que pode lançar exceção (ex.: JwtService recusa
+        um segredo curto). É de propósito: a aplicação não sobe com configuração errada.
+        O risco que o SpotBugs aponta (ataque por finalizer) não se aplica a beans do Spring.
+    -->
+    <Match>
+        <Bug pattern="CT_CONSTRUCTOR_THROW"/>
+    </Match>
+
+</FindBugsFilter>

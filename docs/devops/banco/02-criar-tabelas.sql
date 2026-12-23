@@ -152,12 +152,17 @@ CREATE TABLE senha (
     criada_em           TIMESTAMPTZ NOT NULL DEFAULT now(),
     checkin_em          TIMESTAMPTZ,
     chamada_em          TIMESTAMPTZ,
+    chamada_por         BIGINT,                 -- profissional que chamou (SCRUM-178)
+    quantidade_chamadas INTEGER NOT NULL DEFAULT 0, -- chamadas sem o paciente aparecer (US-12, SCRUM-215)
 
     CONSTRAINT fk_senha_servico        FOREIGN KEY (servico_id)     REFERENCES servico (id),
     CONSTRAINT fk_senha_paciente       FOREIGN KEY (paciente_id)    REFERENCES paciente (id),
     CONSTRAINT fk_senha_prioridade_por FOREIGN KEY (prioridade_por) REFERENCES usuario (id),
+    CONSTRAINT fk_senha_chamada_por    FOREIGN KEY (chamada_por)    REFERENCES usuario (id),
     CONSTRAINT uk_senha_servico_dia_numero UNIQUE (servico_id, data_ref, numero),
     CONSTRAINT ck_senha_numero CHECK (numero > 0),
+    -- Com 3 chamadas a recepção pode marcar a falta (US-12).
+    CONSTRAINT ck_senha_quantidade_chamadas CHECK (quantidade_chamadas BETWEEN 0 AND 3),
     CONSTRAINT ck_senha_status
         CHECK (status IN ('AGUARDANDO', 'PRESENTE', 'CHAMADA', 'EM_ATENDIMENTO',
                           'ATENDIDA', 'CANCELADA', 'FALTOSO')),
@@ -172,6 +177,8 @@ CREATE TABLE senha (
 -- Fila do dia de um serviço (posição, próximo a chamar, painel da TV).
 CREATE INDEX ix_senha_fila     ON senha (servico_id, data_ref, status);
 CREATE INDEX ix_senha_paciente ON senha (paciente_id);
+-- SCRUM-178: paciente chamado ou em atendimento que o profissional ainda não finalizou.
+CREATE INDEX ix_senha_chamada_por ON senha (chamada_por, data_ref);
 
 -- US-14/15: início, fim e observação curta, ligado ao profissional.
 CREATE TABLE atendimento (
@@ -180,7 +187,7 @@ CREATE TABLE atendimento (
     profissional_id BIGINT       NOT NULL,
     iniciado_em     TIMESTAMPTZ  NOT NULL DEFAULT now(),
     finalizado_em   TIMESTAMPTZ,
-    observacao      VARCHAR(255),
+    observacao      VARCHAR(500),            -- US-15: só o profissional vê (SCRUM-186)
 
     CONSTRAINT fk_atendimento_senha        FOREIGN KEY (senha_id)        REFERENCES senha (id),
     CONSTRAINT fk_atendimento_profissional FOREIGN KEY (profissional_id) REFERENCES usuario (id),
@@ -230,5 +237,23 @@ CREATE TABLE auditoria_acesso (
 
 CREATE INDEX ix_auditoria_paciente ON auditoria_acesso (paciente_id, ocorrido_em);
 CREATE INDEX ix_auditoria_usuario  ON auditoria_acesso (usuario_id, ocorrido_em);
+
+-- US-20 (SCRUM-211): o log só aceita inclusão.
+-- Quem tentar mudar ou apagar um registro do log recebe este erro.
+CREATE OR REPLACE FUNCTION auditoria_somente_inclusao() RETURNS trigger AS $$
+BEGIN
+    RAISE EXCEPTION 'O log de auditoria só aceita inclusão (US-20)';
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS tg_auditoria_sem_alteracao ON auditoria_acesso;
+CREATE TRIGGER tg_auditoria_sem_alteracao
+    BEFORE UPDATE OR DELETE ON auditoria_acesso
+    FOR EACH ROW EXECUTE FUNCTION auditoria_somente_inclusao();
+
+DROP TRIGGER IF EXISTS tg_auditoria_sem_truncate ON auditoria_acesso;
+CREATE TRIGGER tg_auditoria_sem_truncate
+    BEFORE TRUNCATE ON auditoria_acesso
+    FOR EACH STATEMENT EXECUTE FUNCTION auditoria_somente_inclusao();
 
 COMMIT;

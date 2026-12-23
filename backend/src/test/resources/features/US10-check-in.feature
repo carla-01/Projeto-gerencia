@@ -1,5 +1,6 @@
 # language: pt
 # SCRUM-157 · US10 Check-in na recepção (SCRUM-45) · endpoints das SCRUM-154 e SCRUM-155
+# CT-US10-03: regressão do bug SCRUM-177 (a "Fila do dia" vinha sempre vazia)
 # Executado pelo Cucumber: CucumberTest (passos em br.uepb.filasus.bdd.CheckInSteps)
 # O relógio dos cenários fica parado às 09:00 no horário da UBS (CucumberSpringConfig).
 # A tela é testada em frontend/src/components/CheckIn.test.tsx (SCRUM-156). Dados fictícios.
@@ -26,3 +27,9 @@ Funcionalidade: Check-in na recepção
     Então a recepção vê o aviso "Paciente sem senha hoje"
     Quando coloco o paciente na fila do serviço "Clínico"
     Então o paciente recebe a senha número 1 com o status "AGUARDANDO"
+
+  Cenário: CT-US10-03 - Recepção vê a fila do dia
+    Dado que há duas senhas na fila do serviço "Clínico", a segunda com prioridade de idoso
+    Quando abro a Fila do dia
+    Então vejo primeiro a senha número 2 e depois a número 1
+    E a primeira senha da fila aparece com a prioridade "IDOSO"

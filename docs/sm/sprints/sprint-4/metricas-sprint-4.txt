@@ -1,0 +1,123 @@
+MÉTRICAS - SPRINT 4
+FilaSUS · Gerência de Projetos (UEPB, 2026.2)
+Responsável: Adrielly Carla Ferreira de Melo (Scrum Master)
+
+Fontes: quadro e relatórios do Jira (burndown e velocidade), git e GitHub (PRs,
+revisões, commits e execuções da CI de 01/12 a 10/12).
+
+----------------------------------------------------------------
+1. NÚMEROS
+----------------------------------------------------------------
+Pontos planejados: 18
+Pontos entregues: 18 (US15 2 + US16 8 + US17 8), conforme o burndown do Jira, que chega
+  a 0 em 09/12
+Velocidade da Sprint 4: 18 pontos. Relatório de velocidade do Jira, com a Sprint 4 já
+  concluída: Sprint 1 = 21 de 21, Sprint 2 = 15 de 15, Sprint 3 = 19 de 19 e Sprint 4 =
+  18 de 18. Média das Sprints 1 a 4: 18,25. O Jira mostra "Média: 14.6" porque conta
+  também a Sprint 0, com 0 pontos.
+Capacidade calculada na Planning: cerca de 15 pontos. Entregue: 18 (120% da
+  capacidade, 100% do planejado).
+Histórias planejadas x integradas: 3 x 3, com todas as subtarefas integradas na
+  develop (US15 3/3, US16 4/4, US17 4/4)
+Itens da sprint no Jira: 18. Em Concluído: 15 (as 3 histórias, os bugs SCRUM-176, 177,
+  178 e 198, os drivers SCRUM-60 e 61, as tarefas SCRUM-179, 180, 181, 185 e 199 e a
+  ação SCRUM-197). Em andamento na véspera da Review: SCRUM-183 e 184 (QA) e SCRUM-182
+  (esta tarefa, fecha com as atas da Review e da Retro).
+Bugs da R2 planejados x corrigidos: 3 x 3 (SCRUM-176, PR #91; SCRUM-178, PR #96;
+  SCRUM-177, PR #102)
+Bugs encontrados na sprint: 1 novo, sem severidade Crítica ou Alta: canal SSE mudo sem
+  erro (ressalva da QA no driver SCRUM-61), para a Sprint 5. A SCRUM-198 foi fechada
+  como duplicada da SCRUM-177. O defeito achado na revisão do PR #87 foi corrigido no
+  próprio PR e não conta como bug.
+  Q-02 (bugs Críticos ou Altos em aberto): 0. Densidade de defeitos: 1 bug / 18 pontos
+  = 0,06 bug por ponto (Sprint 3: 0,16).
+Testes automatizados (develop, commit 3a668ce): 274 testes JUnit e 31 cenários Cucumber
+  em 13 features no back-end (305 no total), 136 testes no front-end (13 arquivos) e 3
+  cenários @smoke no Cypress. Na Sprint 3 eram 229 JUnit, 23 cenários e 89 testes do
+  front-end.
+Drivers Arquiteturais 1 (US17):
+  DA-DES-I1-01 (SCRUM-60): atendido. 200 de 200 canais SSE receberam a nova posição,
+    p95 = 71,51 ms (meta 5 s)
+  DA-DIS-I1-01 (SCRUM-61): atendido. Posição no máximo 14,5 s desatualizada (meta
+    15 s) e SSE de volta em 7,5 s (meta 30 s)
+Impedimentos: 0 registrados, nenhum card com flag no Jira
+Pull requests integrados na develop durante a sprint: 21 (PRs #83 a #103), todos com 1
+  aprovação. Um pedido de mudança (PR #87).
+Tempo até a primeira revisão (ação SCRUM-197, meta 24 h): 15 de 21 PRs (71%) em até
+  24 h. Acima de 24 h: #83 (71,7 h), #84 (48,0 h), #85 (47,3 h), #93 (41,6 h), #94
+  (29,9 h) e #95 (29,4 h).
+Commits na develop na sprint (sem contar merges): 43. Com a chave do Jira: 42. Fora do
+  padrão "SCRUM-XX tipo(escopo): descrição": 2 ("fix(recepcao): SCRUM-177 mostra a fila
+  do dia..." e "fix(testes): limpar dados do EntradaFilaSteps...", sem a chave)
+Execuções da CI e taxa de sucesso (execuções #334 a #427): 94 execuções, 62 verdes
+  (66%), 4 com falha, 26 canceladas e 2 em andamento no fechamento. Só na develop: 21
+  execuções, 11 verdes, 0 falhas e 10 canceladas; a última (#425, commit 3a668ce) verde.
+  As canceladas são da regra "cancel-in-progress" do CI. As 4 falhas foram em branches,
+  corrigidas antes do merge: #348 (SCRUM-192, 06/12) e #408, #409 e #411 (SCRUM-199,
+  09/12).
+
+----------------------------------------------------------------
+2. ENTREGA DAS HISTÓRIAS
+----------------------------------------------------------------
+História        Dev             Pontos  PRs integrados            Revisão     Último merge  Concluído no Jira
+SCRUM-49 US15   Mirelle         2       #85, #88 e #89            M. Eduarda  07/12 22h29   09/12
+SCRUM-50 US16   Maria Eduarda   8       #90, #92, #97 e #98       Mirelle     09/12 16h20   09/12
+SCRUM-51 US17   Adrielly        8       #86, #87, #94 e #95       M. Eduarda  09/12 16h04   09/12
+
+As três histórias foram para Concluído depois do último merge. A US15 ficou quase dois
+dias integrada antes de ir para Concluído.
+
+Outros itens da sprint:
+Item                                Responsável     PR            Revisão     Merge
+SCRUM-176 bug /actuator/health      Mirelle         #91           M. Eduarda  07/12 22h31
+SCRUM-178 bug senha presa           Mirelle         #96           M. Eduarda  09/12 16h06
+SCRUM-177 bug "Fila do dia"         Maria Eduarda   #102          Mirelle     09/12 22h00
+SCRUM-60 driver 200 conexões SSE    Adrielly        #100          M. Eduarda  09/12 21h33
+SCRUM-61 driver queda do canal      Maria Eduarda   #103          Mirelle     09/12 22h01
+SCRUM-179 plano da R3               Mirelle         #83           M. Eduarda  04/12 21h21
+SCRUM-185 refatoração do front-end  Mirelle         #84           M. Eduarda  04/12 21h22
+SCRUM-181 cobertura e SpotBugs      Mirelle         #93           M. Eduarda  09/12 16h01
+SCRUM-182 ata da Planning           Adrielly        #99           M. Eduarda  09/12 21h04
+SCRUM-199 redesign (fora do plano)  Maria Eduarda   #101          Mirelle     09/12 21h59
+
+Diferenças em relação à Planning: os PRs do SCRUM-176, 178 e 60 foram revisados pela
+Maria Eduarda (a Planning previa a Adrielly nos bugs e a Mirelle no SCRUM-60).
+
+PRs integrados por dia:
+  04/12: 3   07/12: 7   09/12: 11
+  (01, 02, 03, 08 e 10/12: nenhum)
+
+----------------------------------------------------------------
+3. BURNDOWN E VELOCIDADE
+----------------------------------------------------------------
+Print do burndown: docs/sm/sprints/sprint-4/burndown-sprint-4.png
+Print da velocidade: docs/sm/sprints/sprint-4/velocidade-sprint-4.png
+
+----------------------------------------------------------------
+4. INTERPRETAÇÃO
+----------------------------------------------------------------
+- Pelo relatório do Jira, o trabalho restante ficou em 18 pontos de 01/12 até a noite
+  de 09/12 e caiu de uma vez, no mesmo dia: 18 -> 10 -> 2 -> 0 (as duas histórias de 8
+  pontos e a US15). O burndown ficou acima da linha ideal a sprint inteira.
+- A linha ideal desce cerca de 2 pontos por dia (18 pontos em 9 dias). Em 07/12 a ideal
+  estava perto de 6 pontos e o trabalho restante ainda era 18.
+- O código entrou antes do burndown: a US15 estava toda integrada em 07/12 às 22h29, e
+  as US16 e US17 tinham metade das subtarefas na develop em 07/12. Como a história só
+  vai para Concluído no Jira depois do aceite, esse progresso não aparece no gráfico.
+- Comparação com a Sprint 3: lá 21 dos 25 PRs (84%) entraram nos dois últimos dias e o
+  burndown chegou a 0 no dia da Review. Na Sprint 4, 11 dos 21 PRs (52%) entraram em
+  09/12 e o burndown chegou a 0 na véspera da Review. A concentração no fim diminuiu,
+  mas o burndown continua parado até o fim (RSK07).
+- Ação da Retro da Sprint 3 sobre a primeira subtarefa: não cumprida (1 de 3). Detalhe
+  em registro-dailies-sprint-4.txt (daily 2).
+- Ação SCRUM-197 (revisão em até 24 h): 71% dos PRs. Os atrasos se concentraram em dois
+  momentos: o início da sprint (PRs #83 a #85, revisados juntos em 04/12) e os PRs
+  abertos entre 07/12 e 08/12 (#93 a #95, revisados juntos em 09/12 à tarde).
+- A velocidade de 18 pontos ficou igual ao planejado e acima da capacidade calculada
+  (15). A média das quatro sprints fica em 18,25.
+- Qualidade: 1 bug novo na sprint (0,06 por ponto), nenhum Crítico ou Alto (Q-02 = 0).
+  O número de testes automatizados cresceu: +45 JUnit, +8 cenários Cucumber e +47
+  testes no front-end em relação à Sprint 3.
+- Ajuste proposto para a Sprint 5: mover cada história para Concluído assim que ela é
+  aceita e cobrar na daily os PRs abertos há mais de 24 horas (ver plano de ação da
+  Retrospectiva).

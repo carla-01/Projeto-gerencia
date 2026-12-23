@@ -1,0 +1,110 @@
+ATA DA SPRINT REVIEW - SPRINT 5 E RELEASE 3
+FilaSUS · Gerência de Projetos (UEPB, 2026.2)
+
+Data: 22/12/2026
+Local: sala de aula
+Facilitação: Adrielly Carla Ferreira de Melo (Scrum Master)
+Presentes: Mirelle (PO + DevOps), Adrielly (SM) e Maria Eduarda (QA)
+
+----------------------------------------------------------------
+1. OBJETIVO DA SPRINT
+----------------------------------------------------------------
+O gestor remove o acesso de quem saiu da UBS e consulta a auditoria de acessos, a
+recepção remove os faltosos, e a R3 fecha com a versão v0.3.0.
+Resultado: ATINGIDO. 11 de 11 pontos em Concluído no Jira.
+
+----------------------------------------------------------------
+2. HISTÓRIAS E DECISÃO DA PO
+----------------------------------------------------------------
+História        Dev             Pontos  Entregue em                     Decisão da PO
+SCRUM-53 US20   Maria Eduarda   5       PRs #116, #117, #118 e #120     Aceita
+SCRUM-18 US25   Adrielly        3       PRs #111, #112 e #119           Aceita
+SCRUM-52 US12   Mirelle         3       PRs #110, #114, #115 e #125     Aceita com ressalva
+
+Ressalva da US12: a falta fica registrada, mas a contagem de faltas nos indicadores
+depende da US19 (SCRUM-55), que entra na Sprint 6.
+
+Cenários conferidos pela PO no aceite (automatizados no Cucumber):
+- US20: CT-US20-01 "Consulta ao log" e CT-US20-02 "Tentativa de alterar log"
+- US25: CT-US25-01 "Remoção com sucesso" e CT-US25-02 "Remover o próprio acesso"
+- US12: CT-US12-01 "Falta registrada" e CT-US12-02 "Marcação indevida"
+
+Aceite da PO registrado em cada história, com os critérios de aceite e os PRs como
+evidência (docs/po/priorizacao-do-backlog.txt, entrada de 22/12, SCRUM-202).
+As três histórias foram para Concluído no Jira depois do último merge de cada uma e do
+aceite da PO.
+Aceite feito no ambiente de homologação local (docs/devops/homologacao.txt).
+Não concluídas: nenhuma história.
+
+----------------------------------------------------------------
+3. INCREMENTO DEMONSTRADO
+----------------------------------------------------------------
+- O gestor consulta o log de acessos a dados de pacientes, com filtro por data e
+  usuário; o log não pode ser editado nem apagado, nem direto no banco (US20)
+- O gestor remove o acesso de um recepcionista ou profissional: o login e o token
+  dele deixam de valer, ele sai da lista de ativos e o histórico de atendimentos
+  continua; o gestor não consegue remover o próprio acesso (US25)
+- O profissional chama a mesma senha até 3 vezes e a recepção registra a falta, que
+  tira a senha da fila do dia; antes de 3 chamadas a falta é recusada (US12)
+- Bug SCRUM-200 corrigido: depois de 30 s sem dados nem heartbeat, a tela do paciente
+  considera o canal em tempo real caído, avisa "Atualização mais lenta" e consulta a
+  posição a cada 15 s
+- Driver Arquitetural 3 (SCRUM-65, DA-DIS-I3-01): banco apagado e restaurado em 4,7 s
+  e API de volta em 5 s (meta 1 h), sem perda de registros
+- Regressão da R1 à R3 sem falhas: 350 testes no back-end (39 cenários Cucumber em
+  16 features) e 160 no front-end; cobertura do back-end em 95,1% (meta 60%)
+- Versão v0.3.0 com as release notes da R3 (SCRUM-204)
+
+----------------------------------------------------------------
+4. BUGS E DESVIOS
+----------------------------------------------------------------
+- Nenhum bug Crítico ou Alto em aberto (Q-02 = 0).
+- Bug novo SCRUM-216 (Alta), achado na demonstração da US12 em 21/12: a tela do
+  profissional não tinha como chamar a mesma senha de novo, e a falta só podia ser
+  registrada pela API. Corrigido no mesmo dia (PR #125, botão "Chamar novamente" com a
+  contagem das chamadas) e retestado pela QA na tela.
+- Os testes automatizados não pegaram o SCRUM-216: testam a API e cada tela separada,
+  com o back-end simulado (relatório de qualidade da R3, seção 5).
+- Trabalho concentrado no fim: a develop ficou sem merge de 10/12 a 21/12, e os 18 PRs
+  da sprint (#110 a #127) entraram em 21/12 e 22/12.
+- Primeira subtarefa (combinado da Planning): 0 de 3 histórias com PR até a daily de
+  16/12.
+- PRs abertos há mais de 24 horas: #110 (desde 13/12) e #111 a #115 (desde 18/12 e
+  19/12) só foram revisados em 21/12.
+
+----------------------------------------------------------------
+5. FEEDBACK RECEBIDO
+----------------------------------------------------------------
+- Revisão do PR #118 (US20): a tela de auditoria mostra o paciente só pelo número, o
+  que segue a minimização de dados da LGPD, mas não deixa o gestor responder a um
+  paciente que pergunta quem acessou os dados dele. Entrou no backlog a US26
+  (SCRUM-221, 3 pontos, prioridade Média).
+- QA (relatório de qualidade da R3): fazer na R4 o teste manual ponta a ponta das
+  telas de auditoria e de remoção de funcionário, o reteste do SCRUM-200 na tela e
+  colocar as rotas novas na matriz de acesso (Q-08).
+- DevOps (driver SCRUM-65): o backup diário das 22h precisa estar agendado no
+  computador de homologação para a perda máxima de 24 h valer.
+As mudanças de prioridade estão em docs/po/priorizacao-do-backlog.txt (entrada de
+22/12, SCRUM-202).
+
+----------------------------------------------------------------
+6. RELEASE 3 (SPRINTS 4 E 5)
+----------------------------------------------------------------
+- 6 de 6 histórias entregues, 29 de 29 pontos (Sprint 4 = 18, Sprint 5 = 11).
+- Bugs da R2 (SCRUM-176, 177 e 178) e o SCRUM-200 corrigidos; 2 bugs encontrados na R3
+  (SCRUM-200 e SCRUM-216) e os 2 corrigidos. Densidade de defeitos: 0,07 bug por ponto
+  (R2: 0,12).
+- Drivers da R3 atendidos: SCRUM-60, SCRUM-61 e SCRUM-65.
+- CI sem nenhuma execução vermelha na develop durante a R3
+  (docs/releases/relatorio-pipeline-r3.txt).
+- Relatório de qualidade da R3: docs/releases/Relatorio_de_Qualidade_R3_FilaSUS.txt.
+- Versão v0.3.0: release notes em docs/po/release-notes/v0.3.0.txt e tag no GitHub.
+
+----------------------------------------------------------------
+7. ENCAMINHAMENTOS
+----------------------------------------------------------------
+- Repriorização do backlog para a R4 (SCRUM-202): ordem da Sprint 6 US21, US26, US18
+  com o driver SCRUM-64, US19 e US22, com 19 pontos; a US23 fica como item extra.
+- Papéis da R4 a partir da Planning da Sprint 6 (02/02/2027): PO + DevOps Adrielly,
+  SM Maria Eduarda e QA Mirelle. A passagem está na ata da Retrospectiva da Sprint 5.
+- Retrospectiva da release R3 em docs/sm/retro-release-r3.txt (SCRUM-207).

@@ -1,0 +1,194 @@
+RETROSPECTIVA DA RELEASE 3 (R1 A R3)
+FilaSUS · Gerência de Projetos (UEPB, 2026.2)
+
+Retrospectiva de release: olha o processo das R1 a R3 inteiras (Sprints 1 a 5), o
+efeito das ações das retrospectivas e o efeito da sprint encurtada, com as ações para
+a R4. Pontos levantados pela SM a partir das métricas e atas das sprints, do git e dos
+PRs e confirmados pelo time na Retrospectiva, junto com as ações para a R4.
+
+Data: 22/12/2026
+Facilitação: Adrielly Carla Ferreira de Melo (Scrum Master da R3)
+Presentes: Adrielly, Maria Eduarda e Mirelle
+Fontes: docs/sm/sprints/sprint-1 a sprint-5 (métricas, atas e dailies), relatórios de
+burndown e velocidade do Jira, git e GitHub (PRs, commits e merges na develop),
+relatórios do pipeline e de qualidade da R3 (docs/releases/).
+
+----------------------------------------------------------------
+1. VELOCIDADE POR SPRINT (PLANEJADO X ENTREGUE)
+----------------------------------------------------------------
+Sprint  Release  Período        Dias  Planejado  Entregue  Histórias  PRs  PRs nos 2
+                                                                            últimos dias
+1       R1       20/10 a 29/10  10    21         21        4 x 4      14   - (1)
+2       R2       03/11 a 12/11  10    15         15        4 x 4      22   14 (64%)
+3       R2       17/11 a 26/11  10    19         19        5 x 5      25   21 (84%)
+4       R3       01/12 a 10/12  10    18         18        3 x 3      21   11 (52%)
+5       R3       15/12 a 22/12  8     11         11        3 x 3      18   18 (100%)
+
+(1) A Sprint 1 não contou PRs por dia; o burndown ficou reto até 28/10 porque as
+    histórias só foram para Concluído no último dia.
+
+- Todas as sprints entregaram o que planejaram: 84 de 84 pontos em 19 histórias. Média
+  das Sprints 1 a 5: 16,8 pontos; média das sprints inteiras (1 a 4): 18,25.
+- A Sprint 2 (15) e a Sprint 4 (18, capacidade calculada de cerca de 15) mostram que o
+  time passou a planejar pela capacidade, e não pelo plano da release: a Sprint 3 só
+  ficou com 19 pontos porque a PO deixou a US14 como a primeira a sair, e ela não saiu.
+- Na Sprint 5 o planejado foi reduzido na proporção dos dias (8 de 10, capacidade de
+  cerca de 12) e ficou em 11 pontos, entregues por inteiro.
+- Qualidade ao longo das releases: nenhum bug Crítico ou Alto em aberto no fim de
+  nenhuma sprint (Q-02 = 0). Densidade de defeitos por release: 0,10 bug por ponto na
+  R1, 0,12 na R2 e 0,07 na R3 (meta Q-14 de tendência decrescente atingida na R3). Os
+  testes automatizados do back-end passaram de 119 testes e 14 cenários Cucumber
+  (Sprint 2) para 350 testes e 39 cenários (Sprint 5), com cobertura de 95,1%.
+
+----------------------------------------------------------------
+2. O QUE MUDOU NO PROCESSO DA R1 À R3
+----------------------------------------------------------------
+2.1 Mudanças que ficaram
+
+- Integração: todo código por PR com uma revisora e merge na develop só com a CI verde
+  (SCRUM-116, desde a Sprint 2). A develop não teve execução da CI com falha nas
+  Sprints 3 e 4.
+- CI: ganhou Cucumber e Cypress na Sprint 2 (SCRUM-123) e cobertura com análise
+  estática na Sprint 4 (SCRUM-181). Desde a Sprint 3, toda história tem os cenários
+  Gherkin automatizados.
+- Rastreabilidade: chave do Jira nos commits. Commits com a chave: 51 de 52 na Sprint 2,
+  44 de 44 na Sprint 3, 42 de 43 na Sprint 4 e 35 de 35 na Sprint 5.
+- Quadro: as histórias passaram a ir para Concluído depois do último merge (SCRUM-114,
+  Sprint 2). Na Sprint 3 duas histórias foram antes do merge (US03 e US13); nas Sprints
+  4 e 5 todas foram depois.
+- Papéis: desde a Sprint 4, quem acumula PO e DevOps pega uma única história (US15 na
+  Sprint 4, US12 na Sprint 5), e a revisora de cada item fica no card ("Revisa o PR")
+  desde a Planning da Sprint 5.
+- Qualidade: a QA registra a conferência da DoD em comentário no card antes do aceite
+  (a partir da Planning da Sprint 5), e os drivers arquiteturais passaram a ter
+  resultado medido e registrado no repositório (SCRUM-62, 63, 60, 61 e 65).
+- Homologação local desde 12/11 (IMP-06), por decisão da professora.
+
+2.2 Efeito das ações das retrospectivas
+
+Retro       Ação                                          Jira       Resultado
+Sprint 1    Mover a US para Concluído após merge e        SCRUM-114  Cumprida desde a Sprint 2
+            aceite
+Sprint 1    Revisora confere "Files changed"              SCRUM-115  Cumprida a partir da Sprint 3
+Sprint 1    Merge só com a CI verde                       SCRUM-116  Cumprida desde a Sprint 2
+Sprint 1    Usar sempre o modelo de PR                    SCRUM-117  Parcial em todas as sprints
+Sprint 1    Subir atas no dia da cerimônia                SCRUM-118  Parcial em todas as sprints
+Sprint 2    Primeira subtarefa integrada até a segunda    SCRUM-148  Não cumprida (2 de 5)
+            semana
+Sprint 2    Revisora confere a chave em cada commit       SCRUM-149  Cumprida
+Sprint 3    PR revisado em até 24 h                       SCRUM-197  Parcial (71% na Sprint 4)
+Sprint 3    PO + DevOps com no máximo uma história        -          Cumprida nas Sprints 4 e 5
+Sprint 3    Primeira subtarefa com PR até 03/12           -          Não cumprida (1 de 3)
+Sprint 4    US para Concluído assim que a última          criada     Cumprida, mas o burndown
+            subtarefa entra e a PO aceita                              só caiu no fim porque os
+                                                                       merges foram em 21/12
+Sprint 4    PR aberto há mais de 24 h cobrado no mesmo    criada     Não cumprida: 6 de 18 PRs
+            dia                                                        ficaram mais de 24 h
+                                                                       abertos
+Sprint 4    Tarefas com responsável e revisora no card    criada     Cumprida
+Sprint 4    Revisora confere a chave nos commits e o      criada     Parcial: 35 de 35 commits
+            título do PR                                               com a chave (7 fora do
+                                                                       padrão); 7 de 18 títulos
+                                                                       fora do padrão
+
+Leitura das ações:
+- As ações que viraram regra de ferramenta ou de quadro funcionaram e ficaram: CI verde
+  para o merge, chave do Jira nos commits, Concluído depois do merge, uma história para
+  quem acumula PO e DevOps, responsável e revisora no card.
+- As ações que dependiam de distribuir o trabalho ao longo da sprint não funcionaram em
+  nenhuma das quatro tentativas: primeira subtarefa cedo (SCRUM-148, Sprint 4 e Sprint
+  5) e revisão em até 24 horas (SCRUM-197 e a cobrança da Sprint 5). O resultado foi o
+  mesmo em todas: na primeira daily de conferência a maioria das histórias ainda não
+  tinha nada integrado (2 de 5, 1 de 3 e 0 de 3).
+- A concentração de PRs nos dois últimos dias subiu na R2 (64% e 84%), caiu na Sprint 4
+  (52%) e voltou ao máximo na Sprint 5 (100%). O gatilho do RSK07 (sobrecarga)
+  aconteceu em todas as cinco sprints.
+- O modelo de PR (SCRUM-117) ficou parcial do início ao fim: os títulos ainda saem com o
+  nome da branch ("feature/scrum 215 backend faltoso", PRs #110, #114 e #115) ou sem a
+  chave do Jira ("[US-20] ...", PRs #116, #117, #118 e #120). Só a conferência na
+  revisão não bastou.
+- As atas da SM (SCRUM-118) melhoraram na Sprint 4 (ata da Planning integrada antes do
+  fim da sprint), mas na Sprint 5 os documentos da SM e o plano da sprint (SCRUM-201) só
+  foram integrados no fechamento.
+
+----------------------------------------------------------------
+3. EFEITO DA SPRINT ENCURTADA (SPRINT 5)
+----------------------------------------------------------------
+A Sprint 5 teve 8 dias (15/12 a 22/12) contra 10 das anteriores, por causa do recesso,
+e só uma daily no meio (16/12) antes da daily de 21/12.
+
+O que funcionou:
+- O escopo foi cortado na proporção dos dias (11 pontos contra a capacidade de cerca de
+  12) e as 3 histórias (11 de 11 pontos), o bug SCRUM-200 e o driver SCRUM-65 foram
+  entregues. A US12, marcada como a primeira a sair, não precisou sair.
+- A ordem da PO foi seguida: o bug SCRUM-200 e as histórias de prioridade Alta (US20 e
+  US25) entraram, e o fechamento da R3 (plano, refinamento da Sprint 6 e relatório do
+  pipeline, relatório de qualidade e release notes da v0.3.0) também foi entregue.
+- O bug SCRUM-216 (Alta), achado na demonstração da US12 em 21/12, foi corrigido em 19
+  minutos (PR #125) e retestado na tela no mesmo dia.
+
+O que piorou:
+- A develop ficou 11 dias sem merge: de 10/12 (último merge da Sprint 4) até 21/12 às
+  16h59. Os 18 PRs da sprint (#110 a #127) entraram em 21/12 (16) e na manhã de 22/12
+  (2), na véspera e no dia da Review.
+- O código existia antes, mas esperou: a SCRUM-215 tinha PR aberto desde 13/12 (#110,
+  quase 8 dias até o merge), e os PRs #111 a #115 foram abertos entre 18/12 e 19/12 e
+  esperaram de 64 a 67 horas, com o fim de semana no meio. Os PRs da US20 e da
+  documentação abertos à tarde em 21/12 foram revisados e integrados em menos de 3
+  horas.
+- Com só uma daily no meio da sprint, não houve um segundo ponto para corrigir o rumo:
+  a daily de 16/12 registrou 0 de 3 histórias com a primeira subtarefa, e a próxima
+  conferência só aconteceu em 21/12, quando tudo estava entrando.
+- Revisão, regressão final (SCRUM-209), release notes da v0.3.0 (SCRUM-204) e
+  documentos da SM ficaram no mesmo dia e meio. O plano da própria Sprint 5 (SCRUM-201)
+  foi integrado em 21/12.
+- O burndown ficou em 11 pontos até 21/12 e só chegou a 0 no fechamento.
+- O SCRUM-216 passou pelos testes automatizados e só foi pego na demonstração, com o
+  prazo já no fim.
+
+Conclusão: reduzir o escopo na proporção dos dias foi suficiente para entregar, mas a
+sprint curta, com o recesso e uma só daily no meio, deixou o padrão de concentração no
+fim mais forte. Em sprint curta o tempo de espera de um PR pesa mais: 64 horas de
+espera numa sprint de 8 dias são um terço da sprint.
+
+----------------------------------------------------------------
+4. AÇÕES PARA A R4 (cada ação vira uma tarefa no Jira)
+----------------------------------------------------------------
+Papéis da R4 (Sprint 6, 02/02 a 18/02/2027): PO + DevOps Adrielly · Scrum Master Maria
+Eduarda · QA Mirelle.
+
+As ações que funcionaram foram as que viraram regra de ferramenta ou ponto de
+conferência com consequência. As ações abaixo seguem essa linha. Responsáveis e prazos
+confirmados pelo time em 22/12:
+
+Ação                                                    Responsável     Prazo
+Revisora suplente no card: se a revisora não revisar o  Maria Eduarda   02/02
+  PR em 24 horas, a suplente revisa no mesmo dia          (SM da R4)
+Check no CI que recusa PR sem a chave do Jira no título  Adrielly        02/02
+  (substitui a conferência manual da SCRUM-117)            (DevOps da R4)
+Cada história com uma subtarefa integrada até 05/02,    Maria Eduarda   11/02
+  antes do Carnaval; na aula de 11/02 a história sem      (SM da R4) e
+  merge recebe flag no Jira e a PO decide se reduz o      Adrielly (PO)
+  escopo
+Teste manual ponta a ponta de cada história na           Mirelle         15/02
+  homologação antes de ela ir para Concluído              (QA da R4)
+Atas e registros da SM em um PR por cerimônia, aberto    Maria Eduarda   16/02
+  no dia dela (continuação da SCRUM-118)                  (SM da R4)
+
+A Sprint 6 tem cerca de 14 dias de trabalho (02/02 a 18/02, sem o Carnaval de 08 a
+10/02), e a PO da R4 planeja com a capacidade proporcional, como na Sprint 5: 19
+pontos, com a US23 como item extra (docs/po/priorizacao-do-backlog.txt, SCRUM-202).
+As tarefas foram criadas no Jira em 22/12, no backlog da Sprint 6, e são acompanhadas
+pela SM da R4 nas dailies.
+
+----------------------------------------------------------------
+5. RISCOS
+----------------------------------------------------------------
+- RSK07 (sobrecarga, 4 x 4 = 16): gatilho acionado nas cinco sprints. Proposta: manter
+  em 16 e tratar com as ações do item 4 (suplente na revisão e ponto de corte).
+- RSK11 (perda de dados, 2 x 4 = 8): restauração testada no driver SCRUM-65 (4,7 s);
+  segue até o backup diário ser agendado na homologação.
+- RSK13 (regressão entre histórias no merge, 3 x 4 = 12): gatilho não aconteceu desde a
+  Sprint 2, mesmo com histórias mexendo na mesma fila e na mesma tela, e a CI da
+  develop continuou verde depois dos 16 merges de 21/12.
+Detalhes em docs/sm/registro-de-riscos.txt.

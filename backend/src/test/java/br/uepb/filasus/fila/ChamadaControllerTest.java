@@ -142,6 +142,11 @@ class ChamadaControllerTest {
             .header("Authorization", "Bearer " + jwtService.gerarToken(quem)));
     }
 
+    private ResultActions chamarDeNovo(Usuario quem, Long senhaId) throws Exception {
+        return mockMvc.perform(post("/api/profissional/chamadas/" + senhaId + "/novamente")
+            .header("Authorization", "Bearer " + jwtService.gerarToken(quem)));
+    }
+
     private Senha noBanco(Senha senha) {
         return senhaRepository.findById(senha.getId()).get();
     }
@@ -156,23 +161,39 @@ class ChamadaControllerTest {
             .andExpect(jsonPath("$.senha.servico").value("Clínico"))
             .andExpect(jsonPath("$.senha.nomePaciente").value("Paciente 4"))
             .andExpect(jsonPath("$.senha.status").value("CHAMADA"))
-            .andExpect(jsonPath("$.senha.chamadaEm").value("2026-11-25T12:00:00Z"));
+            .andExpect(jsonPath("$.senha.chamadaEm").value("2026-11-25T12:00:00Z"))
+            .andExpect(jsonPath("$.senha.quantidadeChamadas").value(1));
 
         Senha salva = noBanco(senha);
         assertEquals(StatusSenha.CHAMADA, salva.getStatus());
         assertEquals(AGORA, salva.getChamadaEm());
+        assertEquals(1, salva.getQuantidadeChamadas());
     }
 
+    /**
+     * Desde o SCRUM-178 o profissional só chama o próximo depois de resolver o paciente anterior,
+     * então o teste encerra cada chamado antes de chamar de novo.
+     */
     @Test
     void respeitaAOrdemDePrioridade() throws Exception {
-        presente(1);
-        criarSenha(clinico, 2, StatusSenha.PRESENTE, Prioridade.IDOSO, HOJE);
-        criarSenha(clinico, 3, StatusSenha.PRESENTE, Prioridade.URGENCIA, HOJE);
+        Senha semPrioridade = presente(1);
+        Senha idoso = criarSenha(clinico, 2, StatusSenha.PRESENTE, Prioridade.IDOSO, HOJE);
+        Senha urgencia = criarSenha(clinico, 3, StatusSenha.PRESENTE, Prioridade.URGENCIA, HOJE);
 
         chamar(profissional).andExpect(jsonPath("$.senha.numero").value(3));
+        encerrar(urgencia);
         chamar(profissional).andExpect(jsonPath("$.senha.numero").value(2));
+        encerrar(idoso);
         chamar(profissional).andExpect(jsonPath("$.senha.numero").value(1));
+        encerrar(semPrioridade);
         chamar(profissional).andExpect(jsonPath("$.mensagem").value("Não há pacientes aguardando"));
+    }
+
+    /** Dá a senha chamada como atendida, sem passar pelas rotas da US-14 (testadas em AtendimentoControllerTest). */
+    private void encerrar(Senha senha) {
+        Senha chamada = noBanco(senha);
+        chamada.setStatus(StatusSenha.ATENDIDA);
+        senhaRepository.save(chamada);
     }
 
     @Test
@@ -225,5 +246,85 @@ class ChamadaControllerTest {
         chamar(recepcionista).andExpect(status().isForbidden());
 
         assertEquals(StatusSenha.PRESENTE, noBanco(senha).getStatus());
+    }
+
+    // "Chamar novamente" (US-12 - SCRUM-215)
+
+    @Test
+    void chamarNovamenteContaAteTresChamadas() throws Exception {
+        Senha senha = presente(9);
+        chamar(profissional).andExpect(jsonPath("$.senha.quantidadeChamadas").value(1));
+
+        chamarDeNovo(profissional, senha.getId())
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.senha.numero").value(9))
+            .andExpect(jsonPath("$.senha.status").value("CHAMADA"))
+            .andExpect(jsonPath("$.senha.quantidadeChamadas").value(2));
+        chamarDeNovo(profissional, senha.getId())
+            .andExpect(jsonPath("$.senha.quantidadeChamadas").value(3));
+
+        Senha salva = noBanco(senha);
+        assertEquals(3, salva.getQuantidadeChamadas());
+        assertEquals(StatusSenha.CHAMADA, salva.getStatus());
+        // O horário continua o da primeira chamada: é ele que mede a espera (US-19).
+        assertEquals(AGORA, salva.getChamadaEm());
+    }
+
+    @Test
+    void naoPassaDeTresChamadas() throws Exception {
+        Senha senha = presente(9);
+        chamar(profissional);
+        chamarDeNovo(profissional, senha.getId());
+        chamarDeNovo(profissional, senha.getId());
+
+        chamarDeNovo(profissional, senha.getId())
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.mensagem")
+                .value("A senha 009 já foi chamada 3 vezes. Peça à recepção para marcar a falta"));
+
+        assertEquals(3, noBanco(senha).getQuantidadeChamadas());
+    }
+
+    @Test
+    void naoChamaDeNovoSenhaQueNaoEstaChamada() throws Exception {
+        Senha senha = presente(1);
+
+        chamarDeNovo(profissional, senha.getId())
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.mensagem")
+                .value("Só é possível chamar novamente uma senha chamada que ainda não foi atendida"));
+
+        Senha salva = noBanco(senha);
+        assertEquals(StatusSenha.PRESENTE, salva.getStatus());
+        assertEquals(0, salva.getQuantidadeChamadas());
+    }
+
+    @Test
+    void naoChamaDeNovoSenhaDeOutroProfissional() throws Exception {
+        Senha senha = presente(1);
+        chamar(profissional);
+
+        chamarDeNovo(semSetor, senha.getId())
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.mensagem").value("Esta senha foi chamada por outro profissional"));
+
+        assertEquals(1, noBanco(senha).getQuantidadeChamadas());
+    }
+
+    @Test
+    void chamarNovamenteSenhaQueNaoExisteResponde404() throws Exception {
+        chamarDeNovo(profissional, 999_999L)
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.mensagem").value("Senha não encontrada"));
+    }
+
+    @Test
+    void recepcaoNaoChamaDeNovo() throws Exception {
+        Senha senha = presente(1);
+        chamar(profissional);
+
+        chamarDeNovo(recepcionista, senha.getId()).andExpect(status().isForbidden());
+
+        assertEquals(1, noBanco(senha).getQuantidadeChamadas());
     }
 }

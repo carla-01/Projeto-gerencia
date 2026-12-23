@@ -1,0 +1,12 @@
+/* Log de acessos do gestor (US20 - SCRUM-213). O resto vem de ConfigurarFilas.css e Funcionarios.css. */
+
+.gestor-auditoria-titulo {
+  margin: 0 0 12px;
+  font-size: 18px;
+}
+
+.gestor-auditoria-papel {
+  display: block;
+  color: var(--texto-suave);
+  font-size: 13px;
+}

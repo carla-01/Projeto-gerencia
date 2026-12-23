@@ -9,6 +9,7 @@ import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,13 +43,15 @@ public class CheckInService {
     private final SenhaRepository senhaRepository;
     private final ProtecaoCpf protecaoCpf;
     private final Clock clock;
+    private final ApplicationEventPublisher eventos;
 
     public CheckInService(PacienteRepository pacienteRepository, SenhaRepository senhaRepository,
-                          ProtecaoCpf protecaoCpf, Clock clock) {
+                          ProtecaoCpf protecaoCpf, Clock clock, ApplicationEventPublisher eventos) {
         this.pacienteRepository = pacienteRepository;
         this.senhaRepository = senhaRepository;
         this.protecaoCpf = protecaoCpf;
         this.clock = clock;
+        this.eventos = eventos;
     }
 
     /** Procura as senhas de hoje pelo CPF ou pelo número da senha. */
@@ -88,6 +91,8 @@ public class CheckInService {
         senha.setStatus(StatusSenha.PRESENTE);
         senha.setCheckinEm(Instant.now(clock));
         senhaRepository.save(senha);
+        // O paciente vê na tela que o check-in foi feito (US-17).
+        eventos.publishEvent(new FilaAlteradaEvent(senha.getServico().getId()));
 
         log.info("Presença confirmada na senha id={}", senha.getId());
         return montarResposta(senha);

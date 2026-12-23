@@ -1,5 +1,6 @@
 # CI do FilaSUS (SCRUM-69): build e testes do back-end e do front-end
-# em todo push e todo pull request.
+# em todo push e todo pull request. Cobertura e análise estática do back-end:
+# SCRUM-181 (ver docs/devops/ambiente-de-desenvolvimento.txt, seção 5).
 name: CI
 
 on:
@@ -51,8 +52,51 @@ jobs:
           java-version: '21'
           cache: maven
 
-      - name: Build e testes
+      # Testes, cobertura (JaCoCo, meta Q-01 de 60%) e análise estática (SpotBugs) - SCRUM-181.
+      # Falha se algum teste quebrar, se a cobertura de linhas ficar abaixo de 60% ou se o
+      # SpotBugs achar algum alerta fora dos tipos justificados em backend/spotbugs-exclude.xml.
+      - name: Build, testes, cobertura e análise estática
         run: mvn -B verify
+
+      # Mostra o percentual de cobertura e os alertas no resumo da execução (aba Summary)
+      # e como aviso no PR. Roda mesmo quando o passo anterior falha.
+      - name: Resumo da cobertura e da análise estática
+        if: always()
+        run: |
+          CSV=target/site/jacoco/jacoco.csv
+          XML=target/spotbugsXml.xml
+          {
+            echo "## Qualidade do back-end"
+            echo
+            if [ -f "$CSV" ]; then
+              awk -F, 'NR > 1 { bm += $6; bc += $7; lm += $8; lc += $9 }
+                END {
+                  printf "| Cobertura (JaCoCo) | Resultado |\n|---|---|\n"
+                  printf "| Linhas | %.1f%% (%d de %d) |\n", 100 * lc / (lm + lc), lc, lm + lc
+                  printf "| Desvios (if/else) | %.1f%% (%d de %d) |\n", 100 * bc / (bm + bc), bc, bm + bc
+                  printf "| Meta Q-01 | pelo menos 60%% das linhas |\n"
+                }' "$CSV"
+            else
+              echo "Cobertura: relatório não gerado (o build parou antes)."
+            fi
+            echo
+            if [ -f "$XML" ]; then
+              echo "Análise estática (SpotBugs): $(grep -o '<BugInstance' "$XML" | wc -l) alerta(s) fora dos tipos justificados em spotbugs-exclude.xml."
+            else
+              echo "Análise estática (SpotBugs): não rodou (o build parou antes)."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ -f "$CSV" ]; then
+            awk -F, 'NR > 1 { lm += $8; lc += $9 } END { printf "::notice title=Cobertura do back-end::%.1f%% das linhas (meta Q-01: 60%%)\n", 100 * lc / (lm + lc) }' "$CSV"
+          fi
+
+      - name: Guardar o relatório de cobertura
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: relatorio-cobertura-backend
+          path: backend/target/site/jacoco
+          if-no-files-found: ignore
 
   frontend:
     name: Front-end (npm ci, build, test)
@@ -73,6 +117,7 @@ jobs:
       - name: Instalar dependências
         run: npm ci
 
+      # Análise estática do front-end (ESLint).
       - name: Lint
         run: npm run lint
 
