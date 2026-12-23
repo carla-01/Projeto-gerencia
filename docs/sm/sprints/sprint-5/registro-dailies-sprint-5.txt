@@ -30,3 +30,44 @@ daily):
   US25 (SCRUM-18)   não  SCRUM-218 enviada para o GitHub em 18/12
   US20 (SCRUM-53)   não  nenhuma subtarefa no repositório até 18/12
   Resultado: 0 de 3 histórias. A develop não recebeu nenhum merge entre 10/12 e 18/12.
+
+---
+
+## DAILY 2 - segunda-feira, 21/12/2026, 20h
+
+Presentes: Adrielly, Maria Eduarda e Mirelle    Duração: 10 a 15 min
+Adrielly: US25 com back-end (SCRUM-218, PR #111) e tela do gestor (SCRUM-219, PR #112)
+  integrados, bug do canal mudo (SCRUM-200, PR #113) integrado e cenários Gherkin da
+  US25 (SCRUM-220, PR #119) em revisão; próximo: atas, métricas e registros da Sprint 5
+  (SCRUM-206) e Retrospectiva da release R3 (SCRUM-207)
+Maria Eduarda: US20 com registro dos acessos (SCRUM-211, PR #116), consulta do log
+  (SCRUM-212, PR #117), tela de auditoria (SCRUM-213, PR #118) e cenários Gherkin
+  (SCRUM-214, PR #120) integrados; revisou os PRs da US25, da US12 e do SCRUM-200;
+  próximo: casos de teste da Sprint 5 (SCRUM-208) e regressão e relatório de qualidade
+  da R3 (SCRUM-209)
+Mirelle: US12 com back-end da marcação de faltoso (SCRUM-215, PR #110), botão
+  "Registrar falta" (SCRUM-216, PR #114) e cenários Gherkin (SCRUM-217, PR #115)
+  integrados; revisou os PRs da US20; PRs abertos do driver de perda de dados (SCRUM-65,
+  PR #121), do plano da Sprint 5 (SCRUM-201, PR #122), do refinamento da Sprint 6
+  (SCRUM-202, PR #123) e do relatório do pipeline (SCRUM-205, PR #124); próximo: release
+  notes e fechamento da R3 (SCRUM-204)
+Impedimentos: nenhum (nenhum card com flag no Jira)
+
+Situação das histórias:
+  US12 (SCRUM-52)   3 de 3 subtarefas integradas (PRs #110, #114 e #115, 21/12 entre
+                    16h59 e 17h01)
+  US25 (SCRUM-18)   2 de 3 subtarefas integradas (PRs #111 e #112, 21/12 às 17h02 e
+                    17h03); SCRUM-220 em revisão (PR #119, aberto às 17h45)
+  US20 (SCRUM-53)   4 de 4 subtarefas integradas (PRs #116, #117, #118 e #120, 21/12
+                    entre 18h40 e 18h56)
+  Bug SCRUM-200     integrado (PR #113, 21/12 às 17h04)
+
+Conferência das ações da Retro da Sprint 4:
+- PR aberto há mais de 24 horas: os PRs #110 (aberto em 13/12) e #111 a #115 (abertos
+  entre 18/12 e 19/12) esperaram de 64 horas a quase 8 dias e só foram revisados e
+  integrados hoje. Os PRs da US20, abertos hoje, foram revisados no mesmo dia.
+- A develop ficou sem merge de 10/12 até hoje às 16h59; os merges da sprint se
+  concentraram em 21/12, véspera da Review.
+- Chave do Jira: todos os commits da sprint com a chave e no padrão; títulos fora do
+  padrão nos PRs #110, #114 e #115 (nome da branch) e #116, #117, #118 e #120 (sem a
+  chave).

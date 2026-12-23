@@ -93,15 +93,15 @@ Driver Arquitetural 3, sem pontos:
 ----------------------------------------------------------------
 6. AÇÕES DA RETROSPECTIVA DA SPRINT 4
 ----------------------------------------------------------------
-Ação                                                    Responsável     Chave      Situação
-Cada história vai para Concluído assim que a última     Adrielly        a criar    Na Sprint 5
+Ação                                                    Responsável     Jira       Situação
+Cada história vai para Concluído assim que a última     Adrielly        criada     Na Sprint 5
   subtarefa entra e a PO aceita
-PR aberto há mais de 24 horas é cobrado na daily e no   Adrielly        a criar    Na Sprint 5
+PR aberto há mais de 24 horas é cobrado na daily e no   Adrielly        criada     Na Sprint 5
   grupo no mesmo dia
-Toda tarefa da sprint com responsável e revisora no     Mirelle         a criar    Na Planning:
+Toda tarefa da sprint com responsável e revisora no     Mirelle         criada     Na Planning:
   card; mudança de responsável registrada no card                                  cards com
                                                                                    "Revisa o PR"
-Revisora confere a chave do Jira no começo de cada      Maria Eduarda   a criar    Na Sprint 5
+Revisora confere a chave do Jira no começo de cada      Maria Eduarda   criada     Na Sprint 5
   commit e o título do PR no padrão do modelo
 
 Combinado da Retro para a sprint curta: a primeira subtarefa de cada US tem PR até a

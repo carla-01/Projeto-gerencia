@@ -11,7 +11,7 @@ A numeração continua a da R2 (próximo número: IMP-07).
 REGISTRO
 ----------------------------------------------------------------
 Nenhum impedimento registrado na Sprint 5. Nenhum card da sprint recebeu flag no Jira
-entre 15/12 e 18/12.
+entre 15/12 e 22/12.
 
 ----------------------------------------------------------------
 PONTOS DE ATENÇÃO (não bloquearam o trabalho)
@@ -21,12 +21,18 @@ Atrasos que não chegaram a travar ninguém. Ficam registrados para a Retrospect
 - Primeira subtarefa fora do prazo: nenhuma das 3 histórias tinha PR da primeira
   subtarefa até a daily de 16/12 (combinado da Planning). A primeira subtarefa da US25
   (SCRUM-218) foi enviada para o GitHub em 18/12.
-- Develop parada: nenhum merge entre 10/12 e 18/12, numa sprint de 8 dias.
+- Develop parada: nenhum merge entre 10/12 e 21/12, numa sprint de 8 dias. Os 18 PRs
+  da sprint entraram em 21/12 e 22/12.
+- PRs esperando revisão: o #110 (aberto em 13/12) e os #111 a #115 (abertos em 18/12 e
+  19/12) esperaram de 64 horas a quase 8 dias e foram revisados em 21/12.
 
 ----------------------------------------------------------------
-RESUMO DA SPRINT 5 (até 18/12)
+RESUMO DA SPRINT 5
 ----------------------------------------------------------------
 Impedimentos registrados: 0
 Cards sinalizados com flag no Jira: 0
 Impedimentos abertos da R3: nenhum
-O fechamento deste registro é feito na Retrospectiva de 22/12.
+Pontos de atenção: 3, levados à Retrospectiva de 22/12 (ata da Retrospectiva da
+  Sprint 5, item 2)
+Registro fechado na Retrospectiva de 22/12. Na R4 o registro passa para a Maria
+Eduarda (SM da R4), e a numeração continua em IMP-07.
